@@ -65,7 +65,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 ## 5. 名前・IME ID・設定分離（本家と同時インストール）
 - 表示名 Meltype-Jaen、本体 `MeltypeJaen.exe`、設定 `MeltypeJaenSettings.exe`、TIP DLL `MeltypeJaenTip.dll` 等へ改名。
 - 新CLSID+新プロファイルGUIDを発行（現行 {417D801B-...}/{21F643F4-...} と別）。`packaging/meltype-ime.ps1`、`native/tip/` 定義、表示名、HKCUキー、名前付きパイプ名を分離。
-- インストール先 `%LOCALAPPDATA%\Programs\MeltypeJaen`、`%ProgramFiles%\MeltypeJaen\tip\`。データ `%LOCALAPPDATA%\MeltypeJaen`（設定・学習・zenzai-servers分離）。環境変数接頭辞 `MELTYPEJAEN_`。自動更新は無効化（本家更新経路に相乗りしない）。旧名AutoIME移行は削除。
+- インストール先 `%LOCALAPPDATA%\Programs\MeltypeJaen`、`%ProgramFiles%\MeltypeJaen\tip\`。データ `%LOCALAPPDATA%\MeltypeJaen`（設定・学習・zenzai-servers分離）。環境変数接頭辞 `MELTYPEJAEN_`。自動更新は無効化（本家更新経路に相乗りしない）。自動起動（Runキー/スタートアップ登録）も MeltypeJaen 名義で分離し、本家の登録を上書きしない。旧名AutoIME移行は削除。
 - アイコン・言語バー表示で本家と見分けられること。Win+Spaceで両方選べることをPhase5で確認。
 
 ## 6. ライセンス・派生明記・AGENTS.md
@@ -92,11 +92,12 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 4. JapaneseFirst/JapaneseOnlyモード維持: 維持で確定（設定仕様、判定器置換とは別）。
 5. 学習データにCC BY-SA辞書（JMdict/Wikipedia）を使うか: 使うで確定（台帳+GPL配布。重みへの継承の整理は §11.6）。
 6. モデル構造の最終決定はPhase3比較実験後（TCN本命）で確定。
+7. 配布増分（ORT+DirectML native DLL 約35MB級、§11.1）を承認するか。推奨は承認（GPU要件のため。CPUのみ配布にすると依頼のGPU要件を満たさない）。
 
-## 10. 補強（採点指摘への対応、本文より優先）
+## 10. 補強（採点指摘への対応。§11と食い違う場合は§11が優先）
 ### GPU経路の具体化
-- 依頼通り「GPUがあればGPU、無ければCPU自動fallback」を既定動作とする。起動時にGPU経路（Windows: ONNX Runtime DirectML EP、カスタム最小ビルド約4MB級を同梱）を初期化し、成功すればGPU、失敗・デバイス喪失・推論エラーで即CPU自前実装へ切り替える。切替はログと設定画面に表示。
-- Phase4冒頭にスパイク: ONNX Runtime .NET の NativeAOT publish 可否と DirectML 初期化・遅延を実機/VMで検証。不可ならGPU経路は Windows ML または自前DirectML呼び出しに差し替え、CPU自前実装は不変。モデルはONNXと自前バイナリの両形式を同一重みから生成し、出力一致テストを置く。
+- 依頼通り「GPUがあればGPU、無ければCPU自動fallback」を既定動作とする。起動時にGPU経路（Windows: ONNX Runtime DirectML EP、同梱DLLの詳細は§11.1）を初期化し、成功すればGPU、失敗・デバイス喪失・推論エラーで即CPU自前実装へ切り替える。切替はログと設定画面に表示。
+- Phase4冒頭にスパイク: DirectML 初期化・遅延を実機で検証する（条件と代替は§11.1）。ORT参照はWindows層に隔離しCoreのNativeAOTに影響させない。モデルはONNXと自前バイナリの両形式を同一重みから生成し、出力一致テストを置く。
 - Zenzai（CPU、-ngl 0）とは資源が分かれる。jaen GPU常駐VRAMはモデル≤2MB+ランタイム分のみ、他アプリ競合はPhase5でゲーム/ブラウザ同時実行で確認。
 
 ### 入力の全形への対応
@@ -109,7 +110,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 
 ### 失敗時の挙動
 - 重みファイル欠損・破損・版不一致: 従来判定には戻さない。全日本語暫定（JapaneseOnly相当）+ 設定画面とログにエラー表示。再インストール案内を出す。
-- 推論タイムアウト（背景推論が次キーに間に合わない）: 前回結果を延長表示、確定時は最大5ms待って暫定確定。遅延が続く場合は自動でCPU/GPU切替を試す。
+- 推論タイムアウト（背景推論が次キーに間に合わない）: 前回結果を延長表示、確定時は最大5ms待って暫定確定。遅延・タイムアウトだけではCPU/GPUを切り替えない（fallbackは失敗時のみ、§11.1）。
 
 ### 削除の前提条件
 - §4の削除一覧は、Phase4冒頭に全呼び出し元（DevTools --tune-weights/--segments、テスト、設定アプリ含む）を監査し、参照が残るものは移行先を決めてから消す。ReadingLattice系は監査で未使用が証明できた場合のみ削除。
@@ -125,7 +126,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 ### 11.1 GPU経路の確定
 - 既定動作: 起動時にGPU初期化を試み、成功すればGPUで推論し続ける。CPUへ戻るのは失敗時のみ（初期化失敗・デバイス喪失・推論エラー・モデル読込失敗）。遅さでは切り替えない。切替はログと設定画面に表示し、次回起動時に再度GPUを試みる。
 - 実装経路（確定）: GPU経路は ONNX Runtime の DirectML EP（`Microsoft.ML.OnnxRuntime.DirectML`、版は 1.24 系に固定）+ `Microsoft.AI.DirectML` 同梱。モデルは opset 20 以下で書き出す（DirectML EP は DirectML 1.15.2 で opset 20 まで対応、公式ドキュメント https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html ）。DirectML は sustained engineering（保守モード）で新機能は入らないが、Windows に同梱され続ける（https://github.com/microsoft/DirectML ）。jaen の演算子は Conv/Gemm/活性化/CRF（CRFはCPU側で解く、後述）だけなので opset 20 で足りる。
-- 配置: ORT への参照は Windows プラットフォーム層（`src/Meltype.Windows`）だけに置き、Core には `IJaenEngine`（入力: 打鍵列+前文脈特徴、出力: 位置ごとのタグlogit）だけを定義する。CPU自前実装は Core 内（NativeAOT可、reflectionなし）。これにより Mac/Linux の NativeAOT ビルド（Core.CApi）に ORT は入らず、AOT可否がGPU経路の成否に影響しない。Windows 本体は JIT+同梱ランタイムなので ORT .NET はそのまま動く。なお ORT 側でも NativeAOT publish 時の IL3000 警告修正が 1.24.3 に入っている（https://github.com/microsoft/onnxruntime/pull/27397 ）が、本設計はそれに依存しない。
+- 配置と配線: ORT への参照は Windows プラットフォーム層（`src/Meltype.Windows`）だけに置き、Core には `IJaenEngine`（入力: 打鍵列+前文脈特徴、出力: 位置ごとのタグlogit）だけを定義する。組み立ては既存の `MeltypeRuntime` が担い、Windows フロントが GPU 実装（初期化失敗時は CPU 実装）を注入する。Mac/Linux/Android は当面 CPU 実装のみ（Windowsのみ先行の範囲。GPU対応は各OS展開時に別途設計）。`LanguageDetector.cs` は契約型（SpanKind/KeyWord/KeyReading/DetectionOptions/IDetectionMemory）だけを残し、格子 glue（Ways 等）は削除側に分ける（Phase 4 冒頭の監査で分割点を確定）。CPU自前実装は Core 内（NativeAOT可、reflectionなし）。これにより Mac/Linux の NativeAOT ビルド（Core.CApi）に ORT は入らず、AOT可否がGPU経路の成否に影響しない。Windows 本体は JIT+同梱ランタイムなので ORT .NET はそのまま動く。なお ORT 側でも NativeAOT publish 時の IL3000 警告修正が 1.24.3 に入っている（https://github.com/microsoft/onnxruntime/pull/27397 ）が、本設計はそれに依存しない。
 - CRF の Viterbi は GPU/CPU 共通で CPU 側（Core）で解く。GPU が返すのは logit まで。これで別案生成（バイアス再探索）も共通化でき、GPU/CPU の出力一致テストは logit の許容差で判定できる。
 - 配布サイズ: onnxruntime.dll 約17MB + DirectML.dll 約18MB（win-x64、二次情報のため Phase 4 で実測して確定。カスタム最小ビルドは保守コストと引き換えのため採らない）。モデル本体 ≤2MB とは別枠で、合格ライン §11.5 に配布増分として明記する。
 - 未検証と確定条件: 実機GPUでの DirectML 初期化・遅延・VRAM常駐は未検証（VMにGPUなし）。Phase 4 冒頭のスパイクで (a) win-x64/win-arm64 両方でセッション作成、(b) opset 20 モデルの全演算子が DirectML EP に載ること（CPU EP へのフォールバック演算子が無いこと）、(c) 1回推論の p50/p95 を確認する。スパイクで DirectML が使えないと分かった場合の代替は Windows ML（`Microsoft.AI.MachineLearning`、Windows 11 24H2+ で EP カタログが実行時にEPをダウンロードしうるため、完全ローカル要件と衝突しないようダウンロード無効・同梱EPのみで使う条件付き）。代替に切り替える判断はスパイク結果を添えてユーザーに諮る。CPU自前実装はどちらの場合も不変で、GPU失敗時の fallback 先として常時同梱する。
@@ -135,10 +136,10 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 前提: `ImeHost` は単一thread前提で排他制御しない（本家AGENTS.md）。背景推論の結果を IME 状態へ戻す経路を次に固定する。
 - キー処理（IME thread）: 打鍵列と世代番号（キーごとに+1）を背景推論キューへ渡し、表示は「直近の確定済み判定を現在の打鍵列へ延長した暫定」を即返す。キューは最新1件だけ保持し、古い未処理要求は捨てる（推論スレッド1本）。
 - 暫定表示の延長/短縮規則: 前回判定の区間列に対し、増えた末尾文字は「直前区間と同じ言語」に付け、減った分は末尾から切り詰める。ただし温存4層と学習上書き（§11.3）は暫定でも即適用する（モデル結果を待たない）。末尾の未完成ローマ字（pending子音）は現行通り日本語区間 Raw に入れる。
-- 結果の戻し方: 推論スレッドは結果（世代番号+logit）をロックフリーの単一スロットへ置くだけで、IME 状態には触らない。IME thread は次のキー処理の冒頭でスロットを見て、世代番号が現在の打鍵列と一致する場合だけ判定を差し替えて再描画する。一致しない結果は捨てる。これで単一thread前提を守り、ロックも待機も入らない。
+- 結果の戻し方: 推論スレッドは結果（世代番号+logit）をロックフリーの単一スロットへ置くだけで、IME 状態には触らない。IME thread は次のキー処理の冒頭でスロットを見て、世代番号が現在の打鍵列と一致する場合だけ判定を差し替えて再描画する。一致しない結果は捨てる。打鍵が止まっている間も表示を最新化するため、結果到着時にフロントエンド経由で IME thread へ「再描画要求」イベントを送る（Windows: UI thread へのメッセージ投函、Mac/Linux: 各フロントのイベントループへの通知。ImeHost への入口は既存の ImeEvent 経路に1種追加し、処理は IME thread 上でのみ行う）。これで単一thread前提を守り、ロックも待機も入らない。別案候補も同じ再描画で足す。
 - 確定時（Enter/Space/F6〜F10）: 現在世代の結果が未着なら最大5msだけ待つ（ユーザー決定）。5msで来なければ暫定表示のまま確定する。待ちは確定操作のときだけで、通常打鍵では待たない。待った回数と暫定確定の回数はログに残し、Phase 5 で頻度を確認する。
 - 別案候補（英語寄り/日本語寄り/全ローマ字）: 確定済み logit から CRF バイアス再探索で作る。推論未着の間は別案を出さず、結果到着後に候補へ足す（現行の候補更新と同じ扱い）。
-- 失敗時: 推論例外・タイムアウトが続く場合は GPU→CPU fallback（§11.1）。CPU でも失敗する場合は全日本語暫定+エラー表示（§10、従来判定には戻さない）。
+- 失敗時: GPU→CPU fallback の条件は失敗のみ（初期化失敗・デバイス喪失・推論例外・モデル読込失敗）。推論が遅い/確定時5msに間に合わないことは失敗に数えず、切り替えない。CPU でも失敗する場合は全日本語暫定+エラー表示（§10、従来判定には戻さない）。
 
 ### 11.3 温存・学習の強制適用（モデルが誤分割しても必ず効かせる）
 適用順序を固定する。モデル出力はこの順序の途中にだけ入る。
@@ -156,10 +157,10 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 
 ### 11.4 数値の根拠（試算）
 TCN本命構成の試算（Phase 3 で実測して確定）:
-- 入力特徴: 文字埋め込み 語彙96×次元64 = 6,144。種別特徴は埋め込みに加算（パラメータ小）。
-- TCN: チャネル96、カーネル3、dilation 1/2/4/8/16/32 の6層、残差接続。各層 Conv 96×96×3 = 27,648 + bias 96。6層で約166k。受容野 = 1+(カーネル-1)×Σdilation = 1+2×(1+2+4+8+16+32) = 127字。入力上限128字と前文脈40字をほぼ覆う。系列が長い場合は尾部128字+前文脈特徴で切る（§2）。
-- 出力層: 96×4タグ = 384。CRF遷移 4×4=16。合計 約173k params。fp32 で約0.7MB、int8 で約0.18MB。重みファイル上限2MB・1M params 以下に余裕がある。チャネル128・8層に広げても約400k params で上限内。
-- 対抗候補の試算: Transformer d96・3層は約260k、BiGRU hidden96 双方向は約150k（いずれも概算、Phase 3 で同条件比較）。
+- 入力特徴: 文字埋め込み 語彙96×次元64 = 6,144、入力射影 64→96 = 6,240。前文脈特徴と種別特徴は埋め込みへ加算（パラメータ小）。
+- TCN: チャネル96、カーネル3、dilation 1/2/4/8/16/32 の6層、残差接続。各層 Conv 96×96×3 = 27,648 + bias 96。6層で約166k。受容野 = 1+(カーネル-1)×Σdilation = 1+2×(1+2+4+8+16+32) = 127字。モデル入力は打鍵列の尾部最大128字で、受容野はそのほぼ全体を覆う。前文脈（TextBefore末尾最大40字）は系列に連結せず、別符号化する: 前文脈の末尾が日本語/英語/記号のどれか、直近の英単語の有無、BeforeEnglish（前文脈が英語で終わっているか）を固定長特徴ベクトルにして各位置の埋め込みへ加算する。合計168字を1系列にする設計ではない。
+- 出力層: 96×4タグ = 384。CRF遷移 4×4=16。合計 約179k params。fp32 で約0.7MB、int8 で約0.18MB。重みファイル上限2MB・1M params 以下に余裕がある。チャネル128・8層に広げても約400k params で上限内。
+- 対抗候補の試算: Transformer d96・3層は約350k、BiGRU hidden96 双方向は約100k（いずれも概算、Phase 3 で同条件比較し実数で確定）。
 - ONNX ファイルサイズは重み+グラフで int8 時 0.5MB 以下見込み（試算）。配布増分の主部は ORT+DirectML の native DLL（§11.1）で、モデルではない。
 - 遅延の見込み（推定、要実測）: 系列64字・173k params の畳み込みは約 64×166k ≒ 10M MAC。CPU自前実装（SIMD）で1ms以下、GPUでは転送と起動 overhead が支配的で数ms級の可能性。だからこそ表示は非待機（§11.2）で、GPU遅延が打鍵表示を止めない設計にする。
 
@@ -167,8 +168,8 @@ TCN本命構成の試算（Phase 3 で実測して確定）:
 VM実測（Release、4コア）を基準にし、Phase 5 実機で同じ手順で再測して最終判定する。遅延は複数回実行の中央値で見る。
 - 正解率: `--eval` 全体 387/387 からの新規外れ0件を目標とし、最低でも全体≥95%・各カテゴリ≥80%（既存基準）。外れが出たら1件ずつ理由と対照例を添える。`--accuracy` quality 新規外れ0。word 226,473件の見え方差分は全件記録し、意図しない変化が無いことを人が確認する。
 - `--mixed-context`: A全体 ≥87.2%（143/164）かつ C全体 ≥96.3%（158/164）、種類別でも本家を下回らない。B（Zenzai併用）は Phase 5 実機で本家と同条件比較。
-- 判定単体（Phase 3、系列≤64）: 境界F1 ≥0.98、区間完全一致率 ≥0.95、曖昧語対照（sushi/to/no型、文脈だけ違う組）正解率 ≥0.90。int8量子化による境界F1低下 ≤0.002、区間完全一致低下 ≤0.005。
-- 遅延: 1キー全体（cold）p95 が本家実測 1.405ms 以下を目標とし、上限は本家比+10%（1.55ms）。判定単体 p95 ≤0.85ms（本家 judge-only p95 0.846ms と同等以下）。GPU経路は初期化成功で有効（遅さでは切らない）が、確定時5ms待ちで暫定確定になる頻度を Phase 5 で記録し、通常打鍵で表示が止まらないことを確認する。
+- 判定単体（Phase 3、系列≤64）: 境界F1 ≥0.98、区間完全一致率 ≥0.95、曖昧語対照（sushi/to/no型、文脈だけ違う組）正解率 ≥0.90。int8量子化による境界F1低下 ≤0.002、区間完全一致低下 ≤0.005。標本定義: Phase 2 で生成する held-out 評価セット（学習と生成seed・語彙分割を分け、評価データ混入禁止対象とは別に用意）最低10,000文、曖昧語対照は最低2,000組。数値の根拠: 本家が quality 387/387・mixed-context A 87.2% である以上、判定単体はそれを下回らない水準として置いた目標値で、達成見込みは Phase 3 の比較実験で実測して確定する（届かなければモデル容量・データ量を上げるか、目標の見直しをユーザーに諮る）。
+- 遅延: 1キー全体（cold）p95 が本家実測 1.405ms 以下を目標とし、上限は本家比+10%（1.55ms）。判定単体 p95 ≤0.85ms（本家 judge-only p95 0.846ms と同等以下）。GPU経路は初期化成功で有効（遅さでは切らない）。数値ゲートとして、Phase 5 実機の通常打鍵シナリオ（perf例文60件を実打鍵速度で入力）で、確定時5ms待ちを超えて暫定確定になる割合 ≤1%、推論結果到着までの遅れ p95 ≤50ms を合格条件とする。超えた場合は切替ではなく、原因（転送/初期化/競合）を報告してユーザー判断を仰ぐ。
 - メモリ/サイズ: モデルファイル ≤2MB、常駐増 ≤16MB（CPU経路。GPU経路は ORT+DirectML の常駐分を別途実測して報告）、配布増分は native DLL 約35MB級を明記した上で承認対象とする。起動時間増 ≤100ms（重み読込、GPU初期化は背景で行い起動を止めない）。
 - 競合: 本家+Meltype-Jaen+Zenzai 同時実行で IME登録衝突なし、設定/学習混入なし（Phase 5）。
 - 学習混入: 評価データが学習データに含まれないことを台帳とハッシュ照合で証明（Phase 2）。
@@ -176,5 +177,5 @@ VM実測（Release、4コア）を基準にし、Phase 5 実機で同じ手順�
 
 ### 11.6 ライセンス（CC BY-SA辞書の学習利用と重み）
 - 学習データ台帳 `docs/jaen/data-ledger.md` に出典ごとのライセンスを記録する（Phase 2）。CC BY-SA 4.0 由来（JMdict/Wikipedia/Wiktionary等）を含む学習データで学習した重みは、表示（出典明記）と継承を満たすため GPL-3.0-or-later で配布する（CC BY-SA 4.0 は GPLv3 へ互換、逆は不可のため GPL 側に寄せる。THIRD-PARTY-NOTICES の記載と一致）。
-- 重みファイルには出典台帳への参照とライセンス表示を同梱する。学習データセット自体を配布する場合は、CC BY-SA 由来部分の表示・継承条件をデータセット側でも満たす形にする。
+- 重みファイルには出典台帳への参照とライセンス表示を同梱する。ORT/DirectML（MIT）同梱時は THIRD-PARTY-NOTICES.md に追記する。配布増分（native DLL 約35MB級）は §9 の承認事項に含める。学習データセット自体を配布する場合は、CC BY-SA 由来部分の表示・継承条件をデータセット側でも満たす形にする。
 - 評価データ（Quality/mixed-context/ConversionCases/Typing Cases/perf例文）はライセンス以前に学習混入禁止（§6）。
