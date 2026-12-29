@@ -54,3 +54,6 @@ result-*
 
 # Meltype-Jaen: 生成した変換辞書（CI手順で生成、コミットしない）
 native/dictionary/meltype.dic
+
+# Meltype-Jaen: jaen 学習データ生成物（tools/jaen/generate.py で再生成、コミットしない）
+tools/jaen/data/

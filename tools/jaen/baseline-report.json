@@ -1,0 +1,32 @@
+{
+  "contrast": {
+    "boundary_f1": 0.0,
+    "boundary_fn": 0,
+    "boundary_fp": 114,
+    "boundary_precision": 0.0,
+    "boundary_recall": 1.0,
+    "boundary_tp": 0,
+    "failed": 0,
+    "scored": 1000,
+    "span_exact_rate": 0.898
+  },
+  "contrast_n": 1000,
+  "contrast_target": {
+    "accuracy": 0.948,
+    "scored": 962,
+    "unscorable": 38
+  },
+  "devtools": "src/Meltype.Core.DevTools/bin/Release/net11.0/Meltype.Core.DevTools",
+  "heldout": {
+    "boundary_f1": 0.8947,
+    "boundary_fn": 22,
+    "boundary_fp": 183,
+    "boundary_precision": 0.8264,
+    "boundary_recall": 0.9754,
+    "boundary_tp": 871,
+    "failed": 0,
+    "scored": 1000,
+    "span_exact_rate": 0.845
+  },
+  "heldout_n": 1000
+}

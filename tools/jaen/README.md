@@ -1,0 +1,144 @@
+# jaen 学習データ生成（Phase 2）
+
+日英判定モデル jaen（分類型・文字ごとタグ付け TCN+CRF、設計は
+`docs/jaen/phase1-design.md` §11）の学習・評価データを、本家辞書の語彙と
+文型テンプレートから合成する。温存処理（URL・/command 等）と学習上書きは
+モデルの外側なので、データは英字列の日英判定に集中する。技術語+する
+（pushshita 型）はモデル担当として含め、笑い w は後処理、lone-n は読み側
+仕様のため含めない。
+
+出典とライセンス、評価データとの分離は `docs/jaen/data-ledger.md` が正本。
+
+## 生成手順
+
+```sh
+python3 tools/jaen/generate.py            # data/*.jsonl と stats.json を作る
+python3 tools/jaen/verify.py              # 分割・形式の独立検証
+python3 tools/jaen/contamination.py       # 評価データ混入チェック（証拠を残す）
+python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記）
+```
+
+- Python 標準ライブラリのみ。seed 既定 `20261229` で再現可能
+  （再生成で同一 SHA-256 を確認済み）。生成実測約 14 秒。
+- 生成物 `data/` は合計約 44MB のため `.gitignore` で除外し、repo には
+  入れない。件数・分布・SHA-256 は `stats.json` に残す。
+
+## 形式
+
+1 行 1 例の JSONL（UTF-8）。
+
+```json
+{"flags": [], "id": "train-000000", "keys": "kabukiwogaishita",
+ "labels": "JJJJJJJJJJJJJJJJ", "split": "train", "template": "tr-amb-01",
+ "vocab": ["ambig:kabuki", "がいする"]}
+```
+
+| フィールド | 内容 |
+| --- | --- |
+| `id` | 分割内の連番（contrast は `contrast-NNNNNN-ja/en`） |
+| `split` | `train` / `heldout` / `contrast` |
+| `keys` | 打鍵列（英字・空白・数字・記号）。本家判定器へそのまま入力できる |
+| `labels` | `keys` と同じ長さの文字ごとラベル。`J`=日本語、`E`=英語、`-`=literal（空白・数字・記号。前処理で確定する位置） |
+| `template` | 文型 ID（分割ごとに専用） |
+| `vocab` | 使った内容語彙（日本語はかな読み、英語は小文字形、曖昧語は `ambig:` 付き）。分割検証用 |
+| `flags` | `typo` / `digit` / `capitalized` / `variant:kunrei` / `variant:mixed` |
+| `pair_id`, `target`, `target_kind`, `target_lang` | contrast のみ。同じ綴りの曖昧語を日/英両文脈で打ったペア |
+
+モデル用タグ（B-J/I-J/B-E/I-E）は `labels` の連続区間から機械的に作れる。
+`-` の位置はマスクする。
+
+## 規模と分割
+
+| 分割 | 件数 | 文型数 | 平均長 | ラベル文字比 J/E/- |
+| --- | ---: | ---: | ---: | --- |
+| train | 200,000 文 | 44 | 23.9 字 | 68.9% / 28.6% / 2.6% |
+| heldout | 12,000 文 | 20 | 28.5 字 | 66.6% / 29.9% / 3.6% |
+| contrast | 2,500 組（5,000 文） | 15 | 20.0 字 | 52.1% / 40.2% / 7.7% |
+
+train 規模の判断: 目安 10 万文に対し、生成 14 秒・約 42MB と現実的な
+範囲で語彙カバーを優先し 20 万文とした。
+
+分割の分け方:
+
+- 語彙: 内容語彙を語ハッシュで train 76% / heldout 12% / contrast 12% に
+  分ける。同じ語はどの辞書から来ても同じ分割に入る。heldout 専用語彙は
+  train に現れない（`verify.py` が全例の `vocab` で機械的に確認する。
+  実使用の相異なる内容語彙は train 87,139 語、heldout 7,789 語、
+  contrast 2,696 語で、分割間の重なり 0）。
+- 文型: 文型 ID は分割ごとに専用で、重なり 0（同上）。
+- seed: 分割ごとに seed を分けて生成する。
+- 共有するもの（例外として明記）: 助詞・活用語尾・英語機能語などの文法
+  要素と、曖昧語そのもの（contrast の対象語は train でも両ラベルで
+  学習する。対象語まで分けると文脈判定の評価にならないため）。
+
+## 中身
+
+- 日本語文 + 英単語混在: 助詞接続（`githubnipushshita` 型）、技術語+する
+  の活用（する/した/して/しない/します/したい/している等）、固有名詞形
+  （GitHub/iPhone 型の正形大文字）、文頭大文字。
+- 英語文: 空白あり中心、一部空白なし。固有名詞・略語の大文字形を含む。
+- 曖昧語の対照: 同じ綴りで文脈だけ違う日/英ペア 2,500 組。
+  内訳は romanized-japanese 由来 885 組、読みと英単語が一致する同綴語
+  （sushi 型のほか same/made/take 等）736 組、短い機能語
+  （to/no/so/do/go）879 組。相異なる対象語 128 語。
+  train 側にも曖昧語を両ラベルで入れる（文型 tr-amb-*）。
+- 打ち方揺れ: ヘボン 55% / 訓令 15% / 混在 30% の文単位スタイル。
+  si/shi・ti/chi・tu/tsu・hu/fu・zi/ji・di/ぢ・du/づ、nn/n（母音・y の前は
+  nn、b/p/m の前は m も）、ltu/xtu/ltsu/xtsu、長音 ou/oo/oh・ei/ee、
+  ー の母音重ね/`-`、促音の子音重ね。揺れスタイルの例は train の 45.0%。
+- タイプミス: train 15.7% / heldout 14.4% / contrast 5.9% の例に
+  隣接キー・脱落・重複・入替を 1〜2 件。ラベルは意図した言語のまま。
+- 数字混じり: 約 3%（前処理担当のため最小限）。ラベルは `-`。
+- 大文字始まり: train 19.6%（英文・固有名詞始まり中心）。
+
+語彙の出典プール（件数はフィルタ後）: 日本語は readings 系
+（ja_common 17,595、ja_verb 1,589、ja_iadj 316、ja_katakana 40,787、
+ja_rare 96,608）と words 系（ja_words 2,309）。英語は en_common 2,681、
+en_tech 898、en_scowl 158,849、en_spelling 1,006（words 系 SPELLING）、
+en_proper 567。曖昧語は romanized 131 語 + 同綴語 63 語 + 短い機能語
+5 語で、かな対応が取れるものは 124 語（tokyo のように日本語として
+打つ綴りが違う語は対照対象から外れる）。
+
+## 混入チェック結果
+
+評価データ（Quality 全例・mixed-context・ConversionCases・Typing Cases・
+perf 例文 2 種、`.skip.tsv` 含む）2,593 件に対し、正規化形
+（小文字化＋英数字以外を除去）で完全一致・両方向の部分文字列
+（短い側 8 文字以上）を検査し、ヒット 0。生成時に除去した候補は
+train 2,357 件、heldout 143 件、contrast 45 件。
+詳細と閾値の理由は台帳、証拠は `contamination-report.json`。
+
+## 本家判定器の基準値
+
+DevTools の `--segments`（打鍵列 1 件を受けて EN:/JA: 区間を返す CLI）が
+あるため、`baseline.py` で heldout 先頭 1,000 文と contrast 先頭
+500 組（1,000 文）を実際に測る。境界は隣接する日英文字の切替位置、
+区間完全一致は日英文字のラベル列全体の一致、対照正解率は対象語 span の
+多数決ラベルが意図した言語と一致する割合。
+
+前提: DevTools ビルド済み + .NET ランタイム + `MELTYPE_DIC` に
+`native/dictionary/meltype.dic` を指すこと。1 件ごとにプロセスを
+起動するため、2,000 件で十数分かかる（`--workers` で並列化）。
+
+実測（2026-12-29、VM、DevTools Release ビルド、証拠は
+`baseline-report.json`）:
+
+| 対象 | 境界 F1 | 境界 P / R | 区間完全一致 | 対照正解率 |
+| --- | ---: | --- | ---: | ---: |
+| heldout 1,000 文 | 0.8947 | 0.8264 / 0.9754 | 0.845 | — |
+| contrast 500 組（1,000 文） | —（注） | — | 0.898 | 0.948（962 件中、揺れ・ミスで対象綴りが無い 38 件は除外） |
+
+注: contrast の各例は単一言語なので正解境界が無く、F1 は定義できない。
+本家が余分に割った境界は 114 件。heldout の境界誤りは偽陽性 183 件・
+偽陰性 22 件で、未見語彙の日本語を英語片に割る誤りが主とみられる
+（heldout は語彙・文型とも未見の厳しい条件）。
+
+## 限界（Phase 3 で見ること）
+
+- 合成文は文型テンプレート由来で、語の組み合わせは意味的に不自然なもの
+  を含む。境界判定には使える想定だが、実入力の分布とはずれる
+  （phase1-design.md §11.5 の限界と同じ）。
+- heldout は語彙・文型とも未見なので、本家判定器・jaen とも実入力より
+  厳しい条件になる。基準値はこの条件での比較に使う。
+- 曖昧語の対象語は 128 語に限られる。実入力で問題になる同綴語が
+  増えたら、評価例そのものではなく似た対照例を足す。

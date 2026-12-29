@@ -1,0 +1,232 @@
+{
+  "ambiguous": {
+    "homograph": 63,
+    "romanized": 131,
+    "short": 5
+  },
+  "ambiguous_with_kana": 124,
+  "pool_sizes": {
+    "en_common": 2681,
+    "en_proper": 567,
+    "en_scowl": 158849,
+    "en_spelling": 1006,
+    "en_tech": 898,
+    "ja_common": 17595,
+    "ja_iadj": 316,
+    "ja_katakana": 40787,
+    "ja_rare": 96608,
+    "ja_verb": 1589,
+    "ja_words": 2309,
+    "romanized": 131
+  },
+  "seed": 20261229,
+  "split_pool_sizes": {
+    "contrast": {
+      "en_common": 273,
+      "en_proper": 37,
+      "en_scowl": 14759,
+      "en_spelling": 83,
+      "en_tech": 84,
+      "ja_common": 1621,
+      "ja_iadj": 33,
+      "ja_katakana": 3815,
+      "ja_rare": 8882,
+      "ja_verb": 125,
+      "ja_words": 197
+    },
+    "heldout": {
+      "en_common": 221,
+      "en_proper": 60,
+      "en_scowl": 15023,
+      "en_spelling": 111,
+      "en_tech": 82,
+      "ja_common": 1697,
+      "ja_iadj": 33,
+      "ja_katakana": 3886,
+      "ja_rare": 9111,
+      "ja_verb": 143,
+      "ja_words": 224
+    },
+    "train": {
+      "en_common": 2187,
+      "en_proper": 470,
+      "en_scowl": 129067,
+      "en_spelling": 812,
+      "en_tech": 732,
+      "ja_common": 14277,
+      "ja_iadj": 250,
+      "ja_katakana": 33086,
+      "ja_rare": 78615,
+      "ja_verb": 1321,
+      "ja_words": 1888
+    }
+  },
+  "splits": {
+    "contrast": {
+      "bytes": 1587172,
+      "count": 5000,
+      "flag_rate": {
+        "capitalized": 0.2554,
+        "digit": 0.0314,
+        "typo": 0.0588
+      },
+      "key_length": {
+        "max": 40,
+        "mean": 20.01,
+        "p50": 19,
+        "p95": 29
+      },
+      "label_char_ratio": {
+        "-": 0.0768,
+        "E": 0.402,
+        "J": 0.5212
+      },
+      "pairs": 2500,
+      "rejected_contamination": 45,
+      "rejected_duplicate": 764,
+      "sha256": "bd5f2b770dc69868f80fae4e4952dd6573251aa0c6c9882fa4989cc7c11e19a3",
+      "space_rate": 0.5,
+      "target_kind": {
+        "homograph": 736,
+        "romanized": 885,
+        "short": 879
+      },
+      "templates": {
+        "ct-en-01": 257,
+        "ct-en-02": 562,
+        "ct-en-03": 266,
+        "ct-en-04": 536,
+        "ct-en-short-do": 180,
+        "ct-en-short-go": 163,
+        "ct-en-short-no": 181,
+        "ct-en-short-so": 183,
+        "ct-en-short-to": 172,
+        "ct-ja-01": 397,
+        "ct-ja-02": 421,
+        "ct-ja-03": 401,
+        "ct-ja-04": 402,
+        "ct-ja-short-initial": 526,
+        "ct-ja-short-particle": 353
+      },
+      "unique_targets": 128
+    },
+    "heldout": {
+      "bytes": 2705158,
+      "count": 12000,
+      "flag_rate": {
+        "capitalized": 0.2114,
+        "digit": 0.0269,
+        "typo": 0.1438,
+        "variant": 0.4477
+      },
+      "key_length": {
+        "max": 49,
+        "mean": 28.54,
+        "p50": 29,
+        "p95": 39
+      },
+      "label_char_ratio": {
+        "-": 0.0358,
+        "E": 0.2987,
+        "J": 0.6655
+      },
+      "rejected_contamination": 143,
+      "rejected_duplicate": 43,
+      "sha256": "cd4dba2fd5aae48bf391c91763c7f1ee3764aece96a672433c57a115ce16ab08",
+      "space_rate": 0.225,
+      "templates": {
+        "ho-amb-01": 417,
+        "ho-amb-02": 444,
+        "ho-amb-03": 453,
+        "ho-amb-04": 371,
+        "ho-en-01": 452,
+        "ho-en-02": 472,
+        "ho-en-03": 441,
+        "ho-en-04": 520,
+        "ho-ja-01": 548,
+        "ho-ja-02": 554,
+        "ho-ja-03": 589,
+        "ho-ja-04": 550,
+        "ho-mix-01": 785,
+        "ho-mix-02": 776,
+        "ho-mix-03": 739,
+        "ho-mix-04": 775,
+        "ho-mix-05": 785,
+        "ho-mix-06": 797,
+        "ho-mix-07": 754,
+        "ho-mix-08": 778
+      }
+    },
+    "train": {
+      "bytes": 41534372,
+      "count": 200000,
+      "flag_rate": {
+        "capitalized": 0.1962,
+        "digit": 0.0316,
+        "typo": 0.1565,
+        "variant": 0.4496
+      },
+      "key_length": {
+        "max": 52,
+        "mean": 23.85,
+        "p50": 24,
+        "p95": 35
+      },
+      "label_char_ratio": {
+        "-": 0.0255,
+        "E": 0.2858,
+        "J": 0.6887
+      },
+      "rejected_contamination": 2357,
+      "rejected_duplicate": 9057,
+      "sha256": "99bc24ae18550d42f6b06e04e1cd1bed6c4f03bbf3de063e6a1816ba5a6f2fcc",
+      "space_rate": 0.1625,
+      "templates": {
+        "tr-amb-01": 3263,
+        "tr-amb-02": 3333,
+        "tr-amb-03": 805,
+        "tr-amb-04": 648,
+        "tr-amb-05": 3294,
+        "tr-amb-06": 2945,
+        "tr-amb-07": 3323,
+        "tr-amb-08": 3051,
+        "tr-en-01": 3715,
+        "tr-en-02": 3775,
+        "tr-en-03": 3676,
+        "tr-en-04": 3060,
+        "tr-en-05": 3731,
+        "tr-en-06": 3652,
+        "tr-en-07": 3437,
+        "tr-en-08": 3632,
+        "tr-ja-01": 4628,
+        "tr-ja-02": 4570,
+        "tr-ja-03": 4586,
+        "tr-ja-04": 4491,
+        "tr-ja-05": 4667,
+        "tr-ja-06": 4557,
+        "tr-ja-07": 4467,
+        "tr-ja-08": 4540,
+        "tr-ja-09": 4513,
+        "tr-ja-10": 2482,
+        "tr-ja-11": 4594,
+        "tr-ja-12": 4546,
+        "tr-mix-01": 6207,
+        "tr-mix-02": 5892,
+        "tr-mix-03": 6062,
+        "tr-mix-04": 6087,
+        "tr-mix-05": 6252,
+        "tr-mix-06": 6267,
+        "tr-mix-07": 6043,
+        "tr-mix-08": 6181,
+        "tr-mix-09": 6121,
+        "tr-mix-10": 5770,
+        "tr-mix-11": 6240,
+        "tr-mix-12": 6235,
+        "tr-mix-13": 6106,
+        "tr-mix-14": 6181,
+        "tr-mix-15": 6221,
+        "tr-mix-16": 6154
+      }
+    }
+  }
+}

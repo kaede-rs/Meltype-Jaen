@@ -1,0 +1,27 @@
+{
+  "eval_sources": {
+    "conversion-cases": 1280,
+    "mixed-context": 164,
+    "perf-cases.txt": 60,
+    "quality-before": 13,
+    "quality-codelines": 76,
+    "quality-typing": 255,
+    "typing-cases": 736,
+    "zenzai-perf-cases.txt": 9
+  },
+  "eval_total": 2593,
+  "eval_unique_normalized": 1977,
+  "eval_unique_normalized_ge_min": 1344,
+  "generated_per_file": {
+    "contrast.jsonl": 5000,
+    "heldout.jsonl": 12000,
+    "train.jsonl": 200000
+  },
+  "generated_total": 217000,
+  "hit_examples": [],
+  "hits_exact_unique": 0,
+  "hits_generated_in_eval_reverse_count": 0,
+  "hits_per_example": 0,
+  "normalization": "lowercase, strip non [a-z0-9]",
+  "substring_min": 8
+}
