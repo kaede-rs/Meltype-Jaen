@@ -1,0 +1,569 @@
+{
+  "format": 1,
+  "meta": {
+    "commit": "419986efdedd940c27ff4e7b9e41e34cf05afa08",
+    "branch": "meltype-jaen",
+    "engine": "同梱の辞書",
+    "os": "Ubuntu 24.04.5 LTS",
+    "arch": "X64",
+    "dotnet": "11.0.1",
+    "configuration": "Release",
+    "processors": 4,
+    "cases": "perf-cases.txt",
+    "caseCount": 60,
+    "samples": 5,
+    "date": "2026-12-29T12:16:55.9171974Z"
+  },
+  "latency": {
+    "keyCold": {
+      "Count": 5600,
+      "Mean": 0.5360736428571435,
+      "P50": 0.3447,
+      "P95": 1.4048,
+      "P99": 2.7797,
+      "Max": 40.3157
+    },
+    "keyWarm": {
+      "Count": 5600,
+      "Mean": 0.4564807142857144,
+      "P50": 0.2883,
+      "P95": 1.0186,
+      "P99": 2.4118,
+      "Max": 50.5197
+    },
+    "conversionCold": {
+      "Count": 300,
+      "Mean": 2.960242333333334,
+      "P50": 1.9087,
+      "P95": 5.9859,
+      "P99": 31.9562,
+      "Max": 38.4357
+    },
+    "conversionWarm": {
+      "Count": 300,
+      "Mean": 2.0735346666666667,
+      "P50": 1.5302,
+      "P95": 4.0758,
+      "P99": 7.3969,
+      "Max": 33.3956
+    }
+  },
+  "stages": {
+    "cold": {
+      "TotalMs": 12.971111333333338,
+      "ConverterMs": 0.0015250000000000018,
+      "OtherMs": 12.969586333333337,
+      "ConverterCalls": 9.533333333333333
+    },
+    "warm": {
+      "TotalMs": 10.598731999999998,
+      "ConverterMs": 0.0011466666666666678,
+      "OtherMs": 10.597585333333331,
+      "ConverterCalls": 9.533333333333333
+    }
+  },
+  "candidates": {
+    "Count": 300,
+    "Mean": 5.433333333333334,
+    "P50": 5,
+    "P95": 14,
+    "P99": 34,
+    "Max": 34
+  },
+  "memory": {
+    "managedHeapStartBytes": 2624544,
+    "managedHeapEndBytes": 59514552,
+    "workingSetStartBytes": 77197312,
+    "peakWorkingSetBytes": 288620544,
+    "allocatedBytesPerKey": {
+      "Count": 600,
+      "Mean": 64395.755746533185,
+      "P50": 61200.57142857143,
+      "P95": 90956.4,
+      "P99": 102037.71428571429,
+      "Max": 106144.69565217392
+    }
+  },
+  "results": [
+    {
+      "typed": "kyouhagoogledekennsakushita",
+      "output": "今日はGoogleで検索した",
+      "candidates": 34,
+      "keyP95Ms": 3.2456,
+      "conversionColdMs": 3.7285,
+      "conversionWarmMs": 2.5477
+    },
+    {
+      "typed": "githubnipushshita",
+      "output": "GitHubにpushした",
+      "candidates": 5,
+      "keyP95Ms": 0.6511,
+      "conversionColdMs": 1.0519,
+      "conversionWarmMs": 0.9892
+    },
+    {
+      "typed": "ashitanomeetingdehanashimasu",
+      "output": "明日のmeetingで話します",
+      "candidates": 11,
+      "keyP95Ms": 2.8275,
+      "conversionColdMs": 3.2004,
+      "conversionWarmMs": 2.3647
+    },
+    {
+      "typed": "slackderennrakushitekudasai",
+      "output": "slackで連絡してください",
+      "candidates": 5,
+      "keyP95Ms": 1.5036,
+      "conversionColdMs": 2.7665,
+      "conversionWarmMs": 2.7432
+    },
+    {
+      "typed": "konobugwonaoshimashita",
+      "output": "このbugを直しました",
+      "candidates": 2,
+      "keyP95Ms": 2.7488,
+      "conversionColdMs": 2.9177,
+      "conversionWarmMs": 2.0011
+    },
+    {
+      "typed": "pullrequestwodashimashita",
+      "output": "pullrequestを出しました",
+      "candidates": 4,
+      "keyP95Ms": 1.3115,
+      "conversionColdMs": 1.6333,
+      "conversionWarmMs": 1.4752
+    },
+    {
+      "typed": "zoomnokaiginiokureta",
+      "output": "zoomの会議に遅れた",
+      "candidates": 5,
+      "keyP95Ms": 2.071,
+      "conversionColdMs": 2.296,
+      "conversionWarmMs": 1.8831
+    },
+    {
+      "typed": "atarashiifeaturewotsuikashita",
+      "output": "新しいfeatureを追加した",
+      "candidates": 2,
+      "keyP95Ms": 1.4747,
+      "conversionColdMs": 3.1977,
+      "conversionWarmMs": 2.1606
+    },
+    {
+      "typed": "dockernoimagewotsukurinaosu",
+      "output": "Dockerのimageを作り直す",
+      "candidates": 4,
+      "keyP95Ms": 1.655,
+      "conversionColdMs": 1.9233,
+      "conversionWarmMs": 1.6534
+    },
+    {
+      "typed": "imakaradeployshimasu",
+      "output": "今からdeployします",
+      "candidates": 13,
+      "keyP95Ms": 1.0278,
+      "conversionColdMs": 1.9031,
+      "conversionWarmMs": 1.188
+    },
+    {
+      "typed": "sonoissuehakinoutojita",
+      "output": "そのissueは昨日閉じた",
+      "candidates": 2,
+      "keyP95Ms": 2.2756,
+      "conversionColdMs": 5.723,
+      "conversionWarmMs": 3.7939
+    },
+    {
+      "typed": "codereviewwoonegaishimasu",
+      "output": "codereviewをお願いします",
+      "candidates": 2,
+      "keyP95Ms": 1.4918,
+      "conversionColdMs": 3.1475,
+      "conversionWarmMs": 2.2089
+    },
+    {
+      "typed": "pythondekaita",
+      "output": "pythonで書いた",
+      "candidates": 5,
+      "keyP95Ms": 1.4978,
+      "conversionColdMs": 1.2627,
+      "conversionWarmMs": 1.0567
+    },
+    {
+      "typed": "scriptgaugokanai",
+      "output": "scriptが動かない",
+      "candidates": 5,
+      "keyP95Ms": 0.844,
+      "conversionColdMs": 1.3691,
+      "conversionWarmMs": 1.1875
+    },
+    {
+      "typed": "errorgadetanode",
+      "output": "errorが出たので",
+      "candidates": 5,
+      "keyP95Ms": 0.9896,
+      "conversionColdMs": 1.1615,
+      "conversionWarmMs": 1.0488
+    },
+    {
+      "typed": "logwomitekudasai",
+      "output": "logを見てください",
+      "candidates": 3,
+      "keyP95Ms": 1.0517,
+      "conversionColdMs": 2.6875,
+      "conversionWarmMs": 1.8755
+    },
+    {
+      "typed": "testgazennbutootta",
+      "output": "testが全部通った",
+      "candidates": 5,
+      "keyP95Ms": 2.5216,
+      "conversionColdMs": 2.2041,
+      "conversionWarmMs": 1.9666
+    },
+    {
+      "typed": "raishuunoreleasenimaniau",
+      "output": "来週のreleaseに間に合う",
+      "candidates": 2,
+      "keyP95Ms": 0.842,
+      "conversionColdMs": 3.2738,
+      "conversionWarmMs": 2.5491
+    },
+    {
+      "typed": "YouTubededougawomita",
+      "output": "YouTubeで動画を見た",
+      "candidates": 2,
+      "keyP95Ms": 0.9701,
+      "conversionColdMs": 2.5636,
+      "conversionWarmMs": 1.6197
+    },
+    {
+      "typed": "twitternitoukoushita",
+      "output": "twitterに登校した",
+      "candidates": 4,
+      "keyP95Ms": 1.5095,
+      "conversionColdMs": 1.8107,
+      "conversionWarmMs": 1.3665
+    },
+    {
+      "typed": "iPhonenojuudenngakireta",
+      "output": "iPhoneの充電が切れた",
+      "candidates": 4,
+      "keyP95Ms": 1.3882,
+      "conversionColdMs": 3.3999,
+      "conversionWarmMs": 2.3577
+    },
+    {
+      "typed": "Windowsnokoushinngakita",
+      "output": "Windowsの更新が来た",
+      "candidates": 3,
+      "keyP95Ms": 1.8756,
+      "conversionColdMs": 4.6051,
+      "conversionWarmMs": 4.6636
+    },
+    {
+      "typed": "chromegaomoi",
+      "output": "chromeが重い",
+      "candidates": 4,
+      "keyP95Ms": 1.6069,
+      "conversionColdMs": 1.0096,
+      "conversionWarmMs": 0.7999
+    },
+    {
+      "typed": "excelnohyouwookurimasu",
+      "output": "excelの票を送ります",
+      "candidates": 4,
+      "keyP95Ms": 1.3184,
+      "conversionColdMs": 1.853,
+      "conversionWarmMs": 1.6394
+    },
+    {
+      "typed": "browserwosaikidoushita",
+      "output": "browserを再起動した",
+      "candidates": 4,
+      "keyP95Ms": 1.249,
+      "conversionColdMs": 1.5836,
+      "conversionWarmMs": 1.3237
+    },
+    {
+      "typed": "shoppingniiku",
+      "output": "shoppingに行く",
+      "candidates": 5,
+      "keyP95Ms": 1.3151,
+      "conversionColdMs": 1.0353,
+      "conversionWarmMs": 0.8703
+    },
+    {
+      "typed": "streamingsuru",
+      "output": "streamingする",
+      "candidates": 5,
+      "keyP95Ms": 0.4642,
+      "conversionColdMs": 0.7792,
+      "conversionWarmMs": 0.679
+    },
+    {
+      "typed": "meetingganagai",
+      "output": "meetingが長い",
+      "candidates": 2,
+      "keyP95Ms": 0.7085,
+      "conversionColdMs": 2.8641,
+      "conversionWarmMs": 1.6821
+    },
+    {
+      "typed": "codingshiteiru",
+      "output": "codingしている",
+      "candidates": 5,
+      "keyP95Ms": 1.1982,
+      "conversionColdMs": 0.8741,
+      "conversionWarmMs": 0.6775
+    },
+    {
+      "typed": "testingchuudesu",
+      "output": "testing中です",
+      "candidates": 5,
+      "keyP95Ms": 0.5784,
+      "conversionColdMs": 1.4,
+      "conversionWarmMs": 1.005
+    },
+    {
+      "typed": "pingwoutsu",
+      "output": "pingを打つ",
+      "candidates": 2,
+      "keyP95Ms": 0.883,
+      "conversionColdMs": 1.2854,
+      "conversionWarmMs": 0.8963
+    },
+    {
+      "typed": "loggingnosetteiwokaeta",
+      "output": "loggingの設定を変えた",
+      "candidates": 4,
+      "keyP95Ms": 1.028,
+      "conversionColdMs": 1.7444,
+      "conversionWarmMs": 1.6295
+    },
+    {
+      "typed": "futaridedinnerniitta",
+      "output": "二人でdinnerに行った",
+      "candidates": 15,
+      "keyP95Ms": 1.0739,
+      "conversionColdMs": 2.7447,
+      "conversionWarmMs": 2.5084
+    },
+    {
+      "typed": "karehamanagerninatta",
+      "output": "彼はmanagerになった",
+      "candidates": 14,
+      "keyP95Ms": 0.9783,
+      "conversionColdMs": 1.7681,
+      "conversionWarmMs": 1.3518
+    },
+    {
+      "typed": "konoapphabennridesu",
+      "output": "このappは便利です",
+      "candidates": 25,
+      "keyP95Ms": 2.4617,
+      "conversionColdMs": 2.0745,
+      "conversionWarmMs": 1.6703
+    },
+    {
+      "typed": "passwordwowasureta",
+      "output": "passwordを忘れた",
+      "candidates": 5,
+      "keyP95Ms": 0.5303,
+      "conversionColdMs": 1.0371,
+      "conversionWarmMs": 0.8319
+    },
+    {
+      "typed": "servergaochiteiru",
+      "output": "serverが落ちている",
+      "candidates": 6,
+      "keyP95Ms": 0.7734,
+      "conversionColdMs": 1.0555,
+      "conversionWarmMs": 0.9277
+    },
+    {
+      "typed": "filewokyouyuushimasu",
+      "output": "fileを共有します",
+      "candidates": 2,
+      "keyP95Ms": 0.8768,
+      "conversionColdMs": 1.8826,
+      "conversionWarmMs": 1.3266
+    },
+    {
+      "typed": "cachewokeshitemite",
+      "output": "cacheを消してみて",
+      "candidates": 3,
+      "keyP95Ms": 0.6355,
+      "conversionColdMs": 2.7411,
+      "conversionWarmMs": 2.2547
+    },
+    {
+      "typed": "versionwoagemashita",
+      "output": "versionをあげました",
+      "candidates": 5,
+      "keyP95Ms": 0.9006,
+      "conversionColdMs": 1.857,
+      "conversionWarmMs": 1.247
+    },
+    {
+      "typed": "updateshitaranaotta",
+      "output": "updateしたら直った",
+      "candidates": 5,
+      "keyP95Ms": 1.2482,
+      "conversionColdMs": 1.6829,
+      "conversionWarmMs": 1.4595
+    },
+    {
+      "typed": "logindekinai",
+      "output": "loginできない",
+      "candidates": 2,
+      "keyP95Ms": 0.9504,
+      "conversionColdMs": 2.1048,
+      "conversionWarmMs": 1.5406
+    },
+    {
+      "typed": "downloadgaosoi",
+      "output": "downloadが遅い",
+      "candidates": 4,
+      "keyP95Ms": 0.5211,
+      "conversionColdMs": 1.1702,
+      "conversionWarmMs": 1.0102
+    },
+    {
+      "typed": "uploadshitekudasai",
+      "output": "uploadしてください",
+      "candidates": 5,
+      "keyP95Ms": 0.619,
+      "conversionColdMs": 1.539,
+      "conversionWarmMs": 1.2506
+    },
+    {
+      "typed": "settingkarakaerareru",
+      "output": "settingから変えられる",
+      "candidates": 5,
+      "keyP95Ms": 1.0116,
+      "conversionColdMs": 1.3889,
+      "conversionWarmMs": 1.1456
+    },
+    {
+      "typed": "usernokoewokiku",
+      "output": "userの声を聞く",
+      "candidates": 6,
+      "keyP95Ms": 0.9559,
+      "conversionColdMs": 1.7684,
+      "conversionWarmMs": 1.5469
+    },
+    {
+      "typed": "designwominaosu",
+      "output": "designを見直す",
+      "candidates": 5,
+      "keyP95Ms": 1.3436,
+      "conversionColdMs": 1.1271,
+      "conversionWarmMs": 0.9407
+    },
+    {
+      "typed": "schedulewokakuninnshimasu",
+      "output": "scheduleを確認します",
+      "candidates": 5,
+      "keyP95Ms": 1.0116,
+      "conversionColdMs": 1.7484,
+      "conversionWarmMs": 1.5193
+    },
+    {
+      "typed": "projectnosusumiguai",
+      "output": "projectのすすみ具合",
+      "candidates": 5,
+      "keyP95Ms": 0.8506,
+      "conversionColdMs": 1.3907,
+      "conversionWarmMs": 1.3562
+    },
+    {
+      "typed": "taskwowakeru",
+      "output": "taskを分ける",
+      "candidates": 5,
+      "keyP95Ms": 0.3649,
+      "conversionColdMs": 0.7262,
+      "conversionWarmMs": 0.6854
+    },
+    {
+      "typed": "kyouharemotedehataraku",
+      "output": "今日はremoteで働く",
+      "candidates": 2,
+      "keyP95Ms": 1.2493,
+      "conversionColdMs": 3.0697,
+      "conversionWarmMs": 2.1917
+    },
+    {
+      "typed": "officenimodoru",
+      "output": "officeに戻る",
+      "candidates": 2,
+      "keyP95Ms": 0.6673,
+      "conversionColdMs": 1.7698,
+      "conversionWarmMs": 1.1607
+    },
+    {
+      "typed": "teamnominasann",
+      "output": "teamの皆さん",
+      "candidates": 5,
+      "keyP95Ms": 1.1358,
+      "conversionColdMs": 2.3028,
+      "conversionWarmMs": 2.2184
+    },
+    {
+      "typed": "eventnisannkashita",
+      "output": "eventに参加した",
+      "candidates": 5,
+      "keyP95Ms": 1.0722,
+      "conversionColdMs": 1.9087,
+      "conversionWarmMs": 1.828
+    },
+    {
+      "typed": "gamewohajimeta",
+      "output": "gameを始めた",
+      "candidates": 2,
+      "keyP95Ms": 1.017,
+      "conversionColdMs": 1.6779,
+      "conversionWarmMs": 1.2051
+    },
+    {
+      "typed": "musicwokikinagara",
+      "output": "musicを聴きながら",
+      "candidates": 5,
+      "keyP95Ms": 1.5234,
+      "conversionColdMs": 1.3477,
+      "conversionWarmMs": 1.0722
+    },
+    {
+      "typed": "cameradeshashinnwototta",
+      "output": "cameraで写真を撮った",
+      "candidates": 2,
+      "keyP95Ms": 1.2848,
+      "conversionColdMs": 3.488,
+      "conversionWarmMs": 2.977
+    },
+    {
+      "typed": "samplewookurimasu",
+      "output": "sampleを送ります",
+      "candidates": 5,
+      "keyP95Ms": 1.1239,
+      "conversionColdMs": 1.1282,
+      "conversionWarmMs": 0.983
+    },
+    {
+      "typed": "memowotoru",
+      "output": "メモを取る",
+      "candidates": 2,
+      "keyP95Ms": 0.4599,
+      "conversionColdMs": 0.9919,
+      "conversionWarmMs": 0.754
+    },
+    {
+      "typed": "checkshiteokimasu",
+      "output": "checkしておきます",
+      "candidates": 7,
+      "keyP95Ms": 1.1957,
+      "conversionColdMs": 1.0994,
+      "conversionWarmMs": 0.8929
+    }
+  ]
+}
