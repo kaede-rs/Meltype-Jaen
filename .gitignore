@@ -51,3 +51,6 @@ node_modules/
 # nix build の出力
 result
 result-*
+
+# Meltype-Jaen: 生成した変換辞書（CI手順で生成、コミットしない）
+native/dictionary/meltype.dic

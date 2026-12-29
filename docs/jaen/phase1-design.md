@@ -17,9 +17,9 @@
 | 方式 | 長所 | 短所 | 判定 |
 |---|---|---|---|
 | 生成型（小型LMで区切り付き文字列を生成） | 文脈理解は強い | 入力文字を変えない保証なし（幻覚）、逐次生成で遅延、別案・信頼度が取りにくい、Zenz規模でも31M | 不採用 |
-| 文字タグ付け TCN+CRF | 全位置並列、受容野~250字、実装単純、~150-300k params | 長距離依存は受容野上限 | **本命** |
-| 小型Transformer encoder+CRF | 全文脈 attention、~260k params(d96,3層) | 部品多、位置埋め込み、実装/検証範囲大 | 対抗候補 |
-| BiGRU+CRF | 逐次だが短系列で可、~150k | 実装ミス・数値一致検証 | 対抗候補 |
+| 文字タグ付け TCN+CRF | 全位置並列、受容野127字（§11.4）、実装単純、約179k params（§11.4） | 長距離依存は受容野上限 | **本命** |
+| 小型Transformer encoder+CRF | 全文脈 attention、約350k params(d96,3層、§11.4） | 部品多、位置埋め込み、実装/検証範囲大 | 対抗候補 |
+| BiGRU+CRF | 逐次だが短系列で可、約100k（§11.4） | 実装ミス・数値一致検証 | 対抗候補 |
 | CRFのみ（文字n-gram特徴） | 最小・高速 | 境界の曖昧さに弱い見込み | ベースライン比較用 |
 
 規模目安: 300k params、fp32 1.2MB / int8 0.3MB。上限1M params・モデルファイル≤2MB（int8）を合格ラインとする。
@@ -37,7 +37,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 - 規模（≤1M、系列≤128、batch1）ではGPU転送・起動 overhead が計算を上回る見込み（推定、Phase3/5で実測）。
 - 設計: 推論インターフェース `IJaenEngine` の背後に GPU経路（ONNX DirectML）とCPU自前実装を持ち、起動時にGPU初期化を試みて成功すればGPU、失敗・デバイス喪失・推論エラーで即CPUへfallbackする。遅さを理由にCPUへ切り替えることはしない（ユーザー決定）。GPU/CPUの遅延は実測して報告するが、切替条件は失敗のみ。判定結果は同一モデル・同一重みで一致させる（数値差は許容範囲をテストで固定）。
 - Zenzaiは `-ngl 0` でCPU実行のため、jaen GPU使用時は資源が分かれる。逆にjaen CPU時はZenzai（最大4スレッド）と競合するため、jaen推論スレッドは1本、優先度は通常以下、打鍵ごとの再推論は最新入力のみ（古い要求は破棄）。
-- キーthread非待機: キー処理では「直近の確定済み判定+暫定（前回結果の延長）」を即返し、背景threadで推論して結果が来たら表示を更新。現行のキャッシュ/増分（TailWindow=44）と同じ考え方で、入力が変わったら古い推論結果を捨てる（世代番号）。確定（Enter/Space）時は推論完了を待つか、未完なら暫定で確定するかをPhase4で実測して決める（未決事項）。
+- キーthread非待機: キー処理では「直近の確定済み判定+暫定（前回結果の延長）」を即返し、背景threadで推論して結果が来たら表示を更新。現行のキャッシュ/増分（TailWindow=44）と同じ考え方で、入力が変わったら古い推論結果を捨てる（世代番号）。確定（Enter/Space）時は推論を最大5ms待つ（ユーザー決定、詳細は§11.2）。
 
 ## 4. 消す / 残すコード（ファイル単位、Phase4で全呼び出し元確認が前提）
 消す（jaen置換で不要になる判定本体）:
@@ -64,7 +64,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 
 ## 5. 名前・IME ID・設定分離（本家と同時インストール）
 - 表示名 Meltype-Jaen、本体 `MeltypeJaen.exe`、設定 `MeltypeJaenSettings.exe`、TIP DLL `MeltypeJaenTip.dll` 等へ改名。
-- 新CLSID+新プロファイルGUIDを発行（現行 {417D801B-...}/{21F643F4-...} と別）。`packaging/meltype-ime.ps1`、`native/tip/` 定義、表示名、HKCUキー、名前付きパイプ名を分離。
+- 新CLSID+新プロファイルGUIDを発行（現行 {417D801B-...}/{21F643F4-...} と別）。`packaging/meltype-ime.ps1`、`src/Meltype.Setup.Core/MeltypeIme.cs`（CLSID定数の実在箇所）、`native/tip/` 定義と `native/tip/Register-Tip.ps1`、表示名、HKCUキー、名前付きパイプ名を分離。
 - インストール先 `%LOCALAPPDATA%\Programs\MeltypeJaen`、`%ProgramFiles%\MeltypeJaen\tip\`。データ `%LOCALAPPDATA%\MeltypeJaen`（設定・学習・zenzai-servers分離）。環境変数接頭辞 `MELTYPEJAEN_`。自動更新は無効化（本家更新経路に相乗りしない）。自動起動（Runキー/スタートアップ登録）も MeltypeJaen 名義で分離し、本家の登録を上書きしない。旧名AutoIME移行は削除。
 - アイコン・言語バー表示で本家と見分けられること。Win+Spaceで両方選べることをPhase5で確認。
 
@@ -72,7 +72,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 - GPL-3.0-or-later維持、LICENSE・著作権表示・THIRD-PARTY-NOTICES維持。README冒頭と設定画面に「Meltype の派生版（フォーク）であり、本家とは別プロジェクト」と明記。学習データ台帳（出典・ライセンス・混入禁止対象との分離）を `docs/jaen/data-ledger.md` に置く。CC BY-SA由来データを含む学習物はGPL側に寄せて配布し表示を満たす。
 - AGENTS.md: 本家を消さず、末尾に汎用ルールを追記。衝突時は「コード構成・技術制約は本家、進め方は汎用、依頼文が最優先」を追記冒頭に明記。本家の「機能削除はオーナー合意」節は、独立フォークでは対象外である旨を注記（削除はしない）。
 
-## 7. 合格ライン（Phase5判定、ベースライン実測後に遅延/メモリを確定）
+## 7. 合格ライン（旧案。確定値は§11.5を正とする）
 - 正解率: `--eval` 全体≥95%かつ各カテゴリ≥80%（既存基準）**かつ** 本家比で新規外れ0件を目標（外れたら理由を1件ずつ説明し、似た入力の対照例で過適合でないことを示す）。`--accuracy` 新規外れ0。`--mixed-context` A/Cが本家以上。ConversionCaseTests/TypingCaseTests 全通過（.skip除く）。
 - 遅延: 判定単体 p95 ≤2ms/key（CPU、系列≤64）、1キー全体 p95 が本家 `--perf` 比 +10%以内。GPU経路は初期化成功で有効、失敗時のみCPUへfallback（遅さでは切り替えない）。
 - メモリ/サイズ: モデル≤2MB、常駐増≤16MB、起動時間増≤100ms（重み読込）。
@@ -115,7 +115,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 ### 削除の前提条件
 - §4の削除一覧は、Phase4冒頭に全呼び出し元（DevTools --tune-weights/--segments、テスト、設定アプリ含む）を監査し、参照が残るものは移行先を決めてから消す。ReadingLattice系は監査で未使用が証明できた場合のみ削除。
 
-### AGENTS.md追記文（承認後にそのまま追記）
+### AGENTS.md追記文（追記実施済み、コミット 211ac7ec4）
 「## Meltype-Jaen（派生版）\n本リポジトリは Meltype の派生版 Meltype-Jaen。日英判定は小型モデル jaen が行い、従来の辞書格子判定への切替は残さない。衝突時の優先順位: 依頼文 > コード構成・技術制約は本家AGENTS.md > 進め方は汎用ルール（以下に追記）。本家の『機能を無くすとき』のオーナー合意は独立フォークのため対象外。評価データ（Quality/mixed-context/ConversionCases/Typing Cases/perf例文）を学習に混ぜない。学習データの出典は docs/jaen/data-ledger.md に記録する。」に続けて汎用AGENTS.md全文を追記する。
 
 ### 合格ラインの確定方法
@@ -125,7 +125,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 
 ### 11.1 GPU経路の確定
 - 既定動作: 起動時にGPU初期化を試み、成功すればGPUで推論し続ける。CPUへ戻るのは失敗時のみ（初期化失敗・デバイス喪失・推論エラー・モデル読込失敗）。遅さでは切り替えない。切替はログと設定画面に表示し、次回起動時に再度GPUを試みる。
-- 実装経路（確定）: GPU経路は ONNX Runtime の DirectML EP（`Microsoft.ML.OnnxRuntime.DirectML`、版は 1.24 系に固定）+ `Microsoft.AI.DirectML` 同梱。モデルは opset 20 以下で書き出す（DirectML EP は DirectML 1.15.2 で opset 20 まで対応、公式ドキュメント https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html ）。DirectML は sustained engineering（保守モード）で新機能は入らないが、Windows に同梱され続ける（https://github.com/microsoft/DirectML ）。jaen の演算子は Conv/Gemm/活性化/CRF（CRFはCPU側で解く、後述）だけなので opset 20 で足りる。
+- 実装経路（確定）: GPU経路は ONNX Runtime の DirectML EP（`Microsoft.ML.OnnxRuntime.DirectML`、版は 1.24 系に固定し、Phase 4 スパイク時にパッチ版まで固定する）+ `Microsoft.AI.DirectML` 同梱。モデルは opset 20 以下で書き出す（DirectML EP は DirectML 1.15.2 で opset 20 まで対応、公式ドキュメント https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html ）。DirectML は sustained engineering（保守モード）で新機能は入らないが、Windows に同梱され続ける（https://github.com/microsoft/DirectML ）。jaen の演算子は Conv/Gemm/活性化/CRF（CRFはCPU側で解く、後述）だけなので opset 20 で足りる。
 - 配置と配線: ORT への参照は Windows プラットフォーム層（`src/Meltype.Windows`）だけに置き、Core には `IJaenEngine`（入力: 打鍵列+前文脈特徴、出力: 位置ごとのタグlogit）だけを定義する。組み立ては既存の `MeltypeRuntime` が担い、Windows フロントが GPU 実装（初期化失敗時は CPU 実装）を注入する。Mac/Linux/Android は当面 CPU 実装のみ（Windowsのみ先行の範囲。GPU対応は各OS展開時に別途設計）。`LanguageDetector.cs` は契約型（SpanKind/KeyWord/KeyReading/DetectionOptions/IDetectionMemory）だけを残し、格子 glue（Ways 等）は削除側に分ける（Phase 4 冒頭の監査で分割点を確定）。CPU自前実装は Core 内（NativeAOT可、reflectionなし）。これにより Mac/Linux の NativeAOT ビルド（Core.CApi）に ORT は入らず、AOT可否がGPU経路の成否に影響しない。Windows 本体は JIT+同梱ランタイムなので ORT .NET はそのまま動く。なお ORT 側でも NativeAOT publish 時の IL3000 警告修正が 1.24.3 に入っている（https://github.com/microsoft/onnxruntime/pull/27397 ）が、本設計はそれに依存しない。
 - CRF の Viterbi は GPU/CPU 共通で CPU 側（Core）で解く。GPU が返すのは logit まで。これで別案生成（バイアス再探索）も共通化でき、GPU/CPU の出力一致テストは logit の許容差で判定できる。
 - 配布サイズ: onnxruntime.dll 約17MB + DirectML.dll 約18MB（win-x64、二次情報のため Phase 4 で実測して確定。カスタム最小ビルドは保守コストと引き換えのため採らない）。モデル本体 ≤2MB とは別枠で、合格ライン §11.5 に配布増分として明記する。
@@ -138,6 +138,7 @@ GPU方針（依頼「GPUがあればGPU、無ければCPU自動fallback」への
 - 暫定表示の延長/短縮規則: 前回判定の区間列に対し、増えた末尾文字は「直前区間と同じ言語」に付け、減った分は末尾から切り詰める。ただし温存4層と学習上書き（§11.3）は暫定でも即適用する（モデル結果を待たない）。末尾の未完成ローマ字（pending子音）は現行通り日本語区間 Raw に入れる。
 - 結果の戻し方: 推論スレッドは結果（世代番号+logit）をロックフリーの単一スロットへ置くだけで、IME 状態には触らない。IME thread は次のキー処理の冒頭でスロットを見て、世代番号が現在の打鍵列と一致する場合だけ判定を差し替えて再描画する。一致しない結果は捨てる。打鍵が止まっている間も表示を最新化するため、結果到着時にフロントエンド経由で IME thread へ「再描画要求」イベントを送る（Windows: UI thread へのメッセージ投函、Mac/Linux: 各フロントのイベントループへの通知。ImeHost への入口は既存の ImeEvent 経路に1種追加し、処理は IME thread 上でのみ行う）。これで単一thread前提を守り、ロックも待機も入らない。別案候補も同じ再描画で足す。
 - 確定時（Enter/Space/F6〜F10）: 現在世代の結果が未着なら最大5msだけ待つ（ユーザー決定）。5msで来なければ暫定表示のまま確定する。待ちは確定操作のときだけで、通常打鍵では待たない。待った回数と暫定確定の回数はログに残し、Phase 5 で頻度を確認する。
+- 初回打鍵（前回判定なし）の暫定は全日本語として表示し、温存・学習は即適用する。カーソル移動・組成リセット時は世代番号を進めて未着結果を無効化する。
 - 別案候補（英語寄り/日本語寄り/全ローマ字）: 確定済み logit から CRF バイアス再探索で作る。推論未着の間は別案を出さず、結果到着後に候補へ足す（現行の候補更新と同じ扱い）。
 - 失敗時: GPU→CPU fallback の条件は失敗のみ（初期化失敗・デバイス喪失・推論例外・モデル読込失敗）。推論が遅い/確定時5msに間に合わないことは失敗に数えず、切り替えない。CPU でも失敗する場合は全日本語暫定+エラー表示（§10、従来判定には戻さない）。
 
@@ -162,15 +163,15 @@ TCN本命構成の試算（Phase 3 で実測して確定）:
 - 出力層: 96×4タグ = 384。CRF遷移 4×4=16。合計 約179k params。fp32 で約0.7MB、int8 で約0.18MB。重みファイル上限2MB・1M params 以下に余裕がある。チャネル128・8層に広げても約400k params で上限内。
 - 対抗候補の試算: Transformer d96・3層は約350k、BiGRU hidden96 双方向は約100k（いずれも概算、Phase 3 で同条件比較し実数で確定）。
 - ONNX ファイルサイズは重み+グラフで int8 時 0.5MB 以下見込み（試算）。配布増分の主部は ORT+DirectML の native DLL（§11.1）で、モデルではない。
-- 遅延の見込み（推定、要実測）: 系列64字・173k params の畳み込みは約 64×166k ≒ 10M MAC。CPU自前実装（SIMD）で1ms以下、GPUでは転送と起動 overhead が支配的で数ms級の可能性。だからこそ表示は非待機（§11.2）で、GPU遅延が打鍵表示を止めない設計にする。
+- 遅延の見込み（推定、要実測）: 系列64字・約179k params の畳み込みは約 64×166k ≒ 10M MAC。CPU自前実装（SIMD）で1ms以下、GPUでは転送と起動 overhead が支配的で数ms級の可能性。だからこそ表示は非待機（§11.2）で、GPU遅延が打鍵表示を止めない設計にする。
 
 ### 11.5 合格ライン確定値（ベースライン実測 §5 に基づく）
 VM実測（Release、4コア）を基準にし、Phase 5 実機で同じ手順で再測して最終判定する。遅延は複数回実行の中央値で見る。
 - 正解率: `--eval` 全体 387/387 からの新規外れ0件を目標とし、最低でも全体≥95%・各カテゴリ≥80%（既存基準）。外れが出たら1件ずつ理由と対照例を添える。`--accuracy` quality 新規外れ0。word 226,473件の見え方差分は全件記録し、意図しない変化が無いことを人が確認する。
 - `--mixed-context`: A全体 ≥87.2%（143/164）かつ C全体 ≥96.3%（158/164）、種類別でも本家を下回らない。B（Zenzai併用）は Phase 5 実機で本家と同条件比較。
-- 判定単体（Phase 3、系列≤64）: 境界F1 ≥0.98、区間完全一致率 ≥0.95、曖昧語対照（sushi/to/no型、文脈だけ違う組）正解率 ≥0.90。int8量子化による境界F1低下 ≤0.002、区間完全一致低下 ≤0.005。標本定義: Phase 2 で生成する held-out 評価セット（学習と生成seed・語彙分割を分け、評価データ混入禁止対象とは別に用意）最低10,000文、曖昧語対照は最低2,000組。数値の根拠: 本家が quality 387/387・mixed-context A 87.2% である以上、判定単体はそれを下回らない水準として置いた目標値で、達成見込みは Phase 3 の比較実験で実測して確定する（届かなければモデル容量・データ量を上げるか、目標の見直しをユーザーに諮る）。
+- 判定単体（Phase 3、系列≤64）: 境界F1 ≥0.98、区間完全一致率 ≥0.95、曖昧語対照（sushi/to/no型、文脈だけ違う組）正解率 ≥0.90。int8量子化による境界F1低下 ≤0.002、区間完全一致低下 ≤0.005。標本定義: Phase 2 で生成する held-out 評価セット（学習と生成seed・語彙・文型テンプレートを分け、評価データ混入禁止対象とは別に用意）最低10,000文、曖昧語対照は最低2,000組。境界F1は日英の切替境界（隣接文字の言語が変わる位置）のみを数える。数値の根拠: 本家が quality 387/387・mixed-context A 87.2% である以上、判定単体はそれを下回らない水準として置いた目標値で、達成見込みは Phase 3 の比較実験で実測して確定する（届かなければモデル容量・データ量を上げるか、目標の見直しをユーザーに諮る）。
 - 遅延: 1キー全体（cold）p95 が本家実測 1.405ms 以下を目標とし、上限は本家比+10%（1.55ms）。判定単体 p95 ≤0.85ms（本家 judge-only p95 0.846ms と同等以下）。GPU経路は初期化成功で有効（遅さでは切らない）。数値ゲートとして、Phase 5 実機の通常打鍵シナリオ（perf例文60件を実打鍵速度で入力）で、確定時5ms待ちを超えて暫定確定になる割合 ≤1%、推論結果到着までの遅れ p95 ≤50ms を合格条件とする。超えた場合は切替ではなく、原因（転送/初期化/競合）を報告してユーザー判断を仰ぐ。
-- メモリ/サイズ: モデルファイル ≤2MB、常駐増 ≤16MB（CPU経路。GPU経路は ORT+DirectML の常駐分を別途実測して報告）、配布増分は native DLL 約35MB級を明記した上で承認対象とする。起動時間増 ≤100ms（重み読込、GPU初期化は背景で行い起動を止めない）。
+- メモリ/サイズ: モデルファイル ≤2MB、常駐増 ≤16MB（CPU経路。GPU経路は ORT+DirectML の常駐分を実測し、上限の目安 128MB を超えたら報告してユーザー判断を仰ぐ）、配布増分は native DLL 約35MB級を明記した上で承認対象とする。起動時間増 ≤100ms（重み読込、GPU初期化は背景で行い起動を止めない）。
 - 競合: 本家+Meltype-Jaen+Zenzai 同時実行で IME登録衝突なし、設定/学習混入なし（Phase 5）。
 - 学習混入: 評価データが学習データに含まれないことを台帳とハッシュ照合で証明（Phase 2）。
 - 合成データで新規外れ0を狙う根拠と限界: quality 387件は「説明できる仕様」の集合で、辞書由来の語彙+混在文の合成で覆える範囲が広い。一方で実入力の分布とはずれるため、新規外れ0は目標であって保証ではない。外れた場合は (a) 学習データの不足か (b) モデル容量か (c) 前後処理の移行漏れかを切り分け、評価例そのものを学習に入れることはしない（似た入力の対照例で直す、本家AGENTS.mdの判定修正手順と同じ）。word 差分の人手確認が、合成データのドメインギャップに対する第二の防衛線になる。
