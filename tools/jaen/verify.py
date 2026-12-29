@@ -47,6 +47,10 @@ def main():
                 errors.append(f"{row['id']}: 長さ範囲外")
             if row["split"] != name:
                 errors.append(f"{row['id']}: split 不一致")
+            if not isinstance(row.get("context_before"), str):
+                errors.append(f"{row['id']}: context_before が無い (形式 v2)")
+            elif len(row["context_before"]) > 100:
+                errors.append(f"{row['id']}: context_before が長すぎる")
 
     templates = {name: {r["template"] for r in rows}
                  for name, rows in splits.items()}
@@ -85,7 +89,8 @@ def main():
         pairs[row["pair_id"]].append(row)
     for pair_id, rows in pairs.items():
         if len(rows) != 2 or {r["target_lang"] for r in rows} != {"J", "E"} \
-                or len({r["target"] for r in rows}) != 1:
+                or len({r["target"] for r in rows}) != 1 \
+                or len({r.get("context_before") for r in rows}) != 1:
             errors.append(f"{pair_id}: ペア構造が壊れている")
 
     summary = {

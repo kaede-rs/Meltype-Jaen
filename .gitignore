@@ -60,3 +60,7 @@ tools/jaen/data/
 
 # Meltype-Jaen: 実データ評価セット（個人データ、コミットしない。設計 §12.4）
 tools/jaen/real-eval/
+
+# Meltype-Jaen: 学習用 Python venv (tools/jaen、再作成手順は tools/jaen/README.md)
+tools/jaen/.venv/
+tools/jaen/models/

@@ -253,7 +253,16 @@ def check_files(paths):
             if reason:
                 hits.append({"file": os.path.basename(path),
                              "id": row.get("id"), "reason": reason,
-                             "keys": row["keys"]})
+                             "field": "keys", "keys": row["keys"]})
+            # 形式 v2: 前文脈も同じ基準で検査する
+            context = row.get("context_before") or ""
+            if context:
+                reason = index.hit(context)
+                if reason:
+                    hits.append({"file": os.path.basename(path),
+                                 "id": row.get("id"), "reason": reason,
+                                 "field": "context_before",
+                                 "keys": context})
         per_file[os.path.basename(path)] = count
 
     # (c) の独立再検査: 評価文字列の全部分文字列 (閾値以上) と生成集合の交わり。

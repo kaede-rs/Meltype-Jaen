@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
-"""jaen 学習データ生成 (Phase 2)。
+"""jaen 学習データ生成 (Phase 2、形式 v2 は Phase 3)。
 
 辞書 (出典とライセンスは docs/jaen/data-ledger.md) の語彙をテンプレート文型に
-入れて、日英混在の打鍵列 + 文字ごと日/英ラベルを作る。標準ライブラリのみ、
-seed 固定で再現可能。
+入れて、日英混在の打鍵列 + 文字ごと日/英ラベル + 前文脈 (context_before、
+形式 v2 で追加) を作る。標準ライブラリのみ、seed 固定で再現可能。
 
 分割:
   train    200,000 文
@@ -760,6 +760,44 @@ def _style(rng):
     return rng.choices(["hepburn", "kunrei", "mixed"], weights=[55, 15, 30])[0]
 
 
+_PARTICLES = ["は", "が", "を", "に", "の", "で", "も", "と"]
+
+
+def _context_before(rng, ctx, neutral=False):
+    """キャレット前の確定済みテキスト (形式 v2 の context_before)。
+
+    空・日本語で終わる・英語で終わる・記号で終わる形を混ぜる。語彙は
+    分割専用プールから引く (ctx 経由) ので語彙分割は壊れない。日本語は
+    かな表記 (確定済みテキストの近似)。neutral は対照用で、文末記号で
+    終わる中立な前文脈か空だけにし、組の判定を前文脈で決めない。
+    """
+    r = rng.random()
+    if neutral:
+        if r < 0.5:
+            return ""
+        if r < 0.8:
+            return ctx.ja_noun() + rng.choice(_PARTICLES) + ctx.ja_verb("past") + "。"
+        return " ".join(ctx.en() for _ in range(rng.randint(2, 4))) + ". "
+    if r < 0.20:
+        return ""
+    if r < 0.45:  # 日本語の文が終わった直後
+        return (ctx.ja_noun() + rng.choice(_PARTICLES)
+                + ctx.ja_verb(rng.choice(["past", "masu", "dict"]))
+                + rng.choice(["。", "。", "！", "？"]))
+    if r < 0.60:  # 日本語の文の途中 (助詞で終わる)
+        return ctx.ja_noun() + rng.choice(_PARTICLES)
+    if r < 0.75:  # 英文の途中 (空白で終わる)
+        return " ".join(ctx.en() for _ in range(rng.randint(2, 5))) + " "
+    if r < 0.85:  # 日本語文の中の英単語+助詞
+        return ctx.ja_noun() + rng.choice(_PARTICLES) + ctx.en_tech() \
+            + rng.choice(_PARTICLES)
+    if r < 0.93:  # 英単語で終わる (空白なし)
+        return ctx.ja_noun() + rng.choice(_PARTICLES) + ctx.en_tech()
+    # 数字・記号で終わる
+    return ctx.ja_noun() + rng.choice(_PARTICLES) \
+        + str(rng.randint(2, 99)) + rng.choice(["個", "円", "時", "分"])
+
+
 def _make_example(rng, pools, ambig, template_id, template_fn, typo_rate):
     ctx = Context(rng, pools, ambig, _style(rng))
     segments = template_fn(ctx)
@@ -770,6 +808,7 @@ def _make_example(rng, pools, ambig, template_id, template_fn, typo_rate):
     return {
         "keys": keys,
         "labels": labels,
+        "context_before": _context_before(rng, ctx),
         "template": template_id,
         "vocab": ctx.vocab,
         "flags": flags,
@@ -793,7 +832,9 @@ def generate_split(split, count, rng, pools, ambig, templates, weights,
         if row["keys"] in seen:
             rejected_duplicate += 1
             continue
-        if contamination.hit(row["keys"]):
+        if contamination.hit(row["keys"]) \
+                or (row["context_before"]
+                    and contamination.hit(row["context_before"])):
             rejected_contamination += 1
             continue
         seen.add(row["keys"])
@@ -822,13 +863,17 @@ def generate_contrast(pairs, rng, pools, ambig, contamination, seen):
         ok = True
         ctx = Context(rng, pools, ambig, _style(rng))
         pair = _contrast_pair(ctx, target, kind)
+        # 前文脈は組の両側で同じ中立なもの (判定は打鍵列内の文脈で決める)
+        context_before = _context_before(rng, ctx, neutral=True)
         for side, (template_id, segments) in enumerate(pair):
             keys, labels = _join(segments)
             keys, labels, flags = decorate(keys, labels, rng, typo_rate=0.05)
             if not (6 <= len(keys) <= 96) or keys in seen \
-                    or contamination.hit(keys):
+                    or contamination.hit(keys) \
+                    or (context_before and contamination.hit(context_before)):
                 ok = False
-                if contamination.hit(keys):
+                if contamination.hit(keys) or (
+                        context_before and contamination.hit(context_before)):
                     rejected_contamination += 1
                 else:
                     rejected_duplicate += 1
@@ -842,6 +887,7 @@ def generate_contrast(pairs, rng, pools, ambig, contamination, seen):
                 "target_lang": "J" if side == 0 else "E",
                 "keys": keys,
                 "labels": labels,
+                "context_before": context_before,
                 "template": template_id,
                 # 文脈語彙はペア両側の合算 (分割検証用)
                 "vocab": ["ambig:" + target] + ctx.vocab,
@@ -887,6 +933,32 @@ def _stats(rows):
         "templates": dict(sorted(Counter(r["template"] for r in rows).items())),
         "flag_rate": {k: round(v / len(rows), 4) for k, v in sorted(flags.items())},
         "space_rate": round(sum(" " in r["keys"] for r in rows) / len(rows), 4),
+        "context_before": _context_stats(rows),
+    }
+
+
+def _context_stats(rows):
+    def tail(text):
+        if not text:
+            return "empty"
+        last = text.rstrip()[-1] if text.rstrip() else ""
+        if text.endswith(" "):
+            return "en_space"
+        if last.isascii() and last.isalpha():
+            return "en_word"
+        if last in "。！？":
+            return "ja_sentence_end"
+        if last in _PARTICLES:
+            return "ja_particle"
+        return "other"
+
+    kinds = Counter(tail(r.get("context_before", "")) for r in rows)
+    lengths = sorted(len(r.get("context_before", "")) for r in rows)
+    return {
+        "tail_rate": {k: round(v / len(rows), 4)
+                      for k, v in sorted(kinds.items())},
+        "length_mean": round(sum(lengths) / len(lengths), 2),
+        "length_max": lengths[-1],
     }
 
 
