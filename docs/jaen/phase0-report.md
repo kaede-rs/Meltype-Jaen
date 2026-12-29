@@ -5,7 +5,7 @@
 ## 0. 実測の前提（2026-12-29、ユーザー承認後に実施）
 - 対象: main `419986efd`、作業ブランチ `meltype-jaen`。VM: Ubuntu 24.04.5 LTS x64、4 processors、.NET SDK 11.0.101 / runtime 11.0.1、Release ビルド（警告0・エラー0）。
 - `meltype.dic` は CI の `.github/actions/build-dictionary` と同じ手順で生成（Mozc commit は `native/mozc/MOZC_COMMIT` 固定、Mozc-UT 6辞書は SHA-256 照合済み）。生成物 70MiB、2,255,135 readings / 3,102,231 entries。生成物はコミットしない。
-- 生出力は `docs/jaen/baseline/`（eval.txt / mixed-context.txt / perf.json / perf2.json / perf-judge-only.json）。`--accuracy` の JSON は 46MB のため repo に入れず、件数と要約だけ記録する（再生成コマンドは §5）。
+- 生出力は `docs/jaen/baseline/`（eval.txt / mixed-context.txt / perf.json / perf2.json / perf-judge-only.json）。`--accuracy` の JSON は 46MB のため repo に入れず、SHA-256 `b0ddc56e7d3f2dfa6dc4dc8aecfc7aaa3ce5a45838da09110b62b1492db198ab` と件数だけ記録する（再生成コマンドは §5）。生成した meltype.dic の SHA-256 は `139a63552102713ff512c06451495c999e52b47c0b998e5307a3cd926320e1c8`。
 - 未検証: Windows 実機の遅延・メモリ、Zenzai 併用（B列、llama-server+zenz モデル未配置）、GPU。VM の数値は相対比較用で、絶対値は Phase 5 実機で再測する。
 
 ## 1. 現行の日英判定
@@ -68,10 +68,10 @@
 - ビルド/テスト: dotnet build Meltype.sln、Core.Tests（Linux可）、DevTools --eval/--repro/--segments、--perf/--accuracy比較手順、mise install必須。
 
 ## 10. 評価データ棚卸し（補完）
-- Quality.cs（DevTools）約360件 + QualityTests.cs基準（全体95%/各80%）。
-- mixed-context-cases.tsv 約163行（DevTools/data/）。
+- Quality.cs（DevTools）387件 + QualityTests.cs基準（全体95%/各80%）。
+- mixed-context-cases.tsv 164行（DevTools/data/）。
 - Typing/ConversionCases/*.tsv 約110ファイル（.skip.tsv含む、Mozc変換結果まで確認、ConversionCaseTests）。
-- Typing/Cases/<テーマ>/*.tsv（判定だけで確定、TypingCaseTests。src/Meltype.Core.Tests/AGENTS.md記載、件数未集計）。
+- Typing/Cases/<テーマ>/*.tsv（判定だけで確定、TypingCaseTests）: 84ファイル、コメント・空行を除く736行（2026-12-29集計）。
 - Quality/配下: ImpactTests/InputCoverageTests/KeySequenceFuzzTests。Typing/配下にSegmentationTests/ScoredSegmentationTests/ReportedMisdetectionTests/LanguageLearningTests/ProtectionTests等、判定仕様テスト多数。
 - perf-cases.txt 60件、zenzai-perf-cases.txt。
 - 上記すべて学習混入禁止（.skip.tsvも含む。skipは「今満たせない理想」であり学習で解いても評価に使うな）。
@@ -79,3 +79,10 @@
 
 ## 11. ベースライン実測後の扱い
 実測完了（§5）。設計の合格ライン絶対値は phase1-design §11 でこの実測に基づいて確定した。残る未検証は Windows 実機・Zenzai 併用・GPU で、Phase 5 で測る。
+
+## 12. docs/dev/DEVELOPMENT.md 要約（指定パス）
+- 構成: Core（共通の判断）/ Engine（meltype.dic 変換+判定）/ Base（契約）/ Windows / Core.CApi（NativeAOT）/ Settings・Setup（NativeAOT）/ mac・linux・tui・android。判定・変換の詳細は §1-4。
+- ビルド: .NET 11 SDK 必須（mise.toml で dotnet 11 / node 26 / pnpm 12 固定）。Windows は Install-Meltype.ps1（VS C++ + rustup で TIP DLL）。Linux/macOS は Core とテストが動く。
+- テスト/計測: `dotnet test --project src/Meltype.Core.Tests`、DevTools の --eval/--repro/--mixed-context/--perf（-c Release、meltype.dic 必須、--judge-only で判定のみ）、--accuracy は PR「精度の比較」用で meltype.dic 不要。品質基準は全体95%・各80%、新規外れで PR 失敗。
+- 辞書: meltype.dic は Mozc データ+Mozc-UT+dictionaries/ から --build-dictionary で生成（§0の手順）。Zenzai は環境変数 MELTYPE_ZENZAI_SERVER/MODEL があるときだけ有効。
+- 配布: Build-Package.ps1、同梱ランタイム削減（runtime-closure+selftest）、%LOCALAPPDATA%\Programs\Meltype、IME登録は管理者権限。変更後の確認は dotnet format / 静的解析（警告0）/ ライセンスヘッダ検査。

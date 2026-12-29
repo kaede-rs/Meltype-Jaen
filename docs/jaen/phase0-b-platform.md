@@ -1,5 +1,7 @@
 # Meltype-Jaen Phase0 調査B: プラットフォーム / 評価 / 辞書
 
+> 注（2026-12-29）: 本書は実行承認前のテキスト閲覧調査。ベースライン実測・GPU方針（GPUがあればGPU、fallbackは失敗時のみ）の正は phase0-report.md §0/§5 と phase1-design.md §11。本文中の「未実測」「CPU一択」等の旧前提はその範囲で上書きされている。
+
 調査方法: `~/workspace/meltype-jaen` のテキスト閲覧のみ（コード実行・ビルド・git 操作なし）。行番号は目安。推測は「推測」と明記。
 
 ## 1. Zenzai 連携（llama-server）

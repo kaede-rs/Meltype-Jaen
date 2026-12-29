@@ -27,3 +27,4 @@
 - 成果物: ledger.md / phase0-report.md / phase0-a/b/c / phase1-design.md（すべて ~/workspace/meltype-jaen-notes/）。repo内コミットなし（git禁止のため）。clone ~/workspace/meltype-jaen main 419986efd。
 - 承認後（2026-12-29）: ブランチ meltype-jaen 作成、.NET SDK 11.0.101 で DevTools Release ビルド成功（警告0）、meltype.dic 生成（CI手順、Mozc-UT SHA-256照合）、ベースライン実測完了（phase0-report §5、生出力 docs/jaen/baseline/）。--eval 387/387、--accuracy quality 387/387・word 226,473件、--perf 1キーcold p95 1.405/1.346ms（2回）、judge-only p95 0.846ms、--mixed-context A 143/164・C 158/164（BはZenzai未配置で未測）。
 - Phase1設計改訂: §11追加（GPU経路確定=ORT DirectML EP 1.24系・opset20以下・Windows層に隔離、非待機機構、温存/学習の強制適用と再分割規則、数値試算、合格ライン確定値、CC BY-SA重みの扱い）。遅さによる自動CPU固定は削除。
+- Phase0再採点（承認・実測後）: 88/100 合格（完了36/40、検証22/25、品質16/20、競合・ライセンス14/15、重大0件）。指摘対応: DEVELOPMENT.md要約追加（report §12）、件数確定（387件/164行、Typing/Cases 84ファイル736行）、accuracy/dic の SHA-256 記録、phase0-a/b/c 冒頭に旧前提の注記。

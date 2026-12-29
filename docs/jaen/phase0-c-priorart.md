@@ -1,5 +1,7 @@
 # Meltype-Jaen Phase0調査C: Web先行例・推論技術
 
+> 注（2026-12-29）: 本書は実行承認前のテキスト閲覧調査。ベースライン実測・GPU方針（GPUがあればGPU、fallbackは失敗時のみ）の正は phase0-report.md §0/§5 と phase1-design.md §11。本文中の「未実測」「CPU一択」等の旧前提はその範囲で上書きされている。
+
 調査日: 2026-12-29。clone内コードは未参照。URLは検索結果のFull URLsからverbatimコピー。
 jaenの前提: 打鍵列（ローマ字混在、空白なし想定）→文字ごと日/英タグ、≤1M params、ローカル推論。
 

@@ -1,5 +1,7 @@
 # Meltype-Jaen Phase0調査A: Detection
 
+> 注（2026-12-29）: 本書は実行承認前のテキスト閲覧調査。ベースライン実測・GPU方針（GPUがあればGPU、fallbackは失敗時のみ）の正は phase0-report.md §0/§5 と phase1-design.md §11。本文中の「未実測」「CPU一択」等の旧前提はその範囲で上書きされている。
+
 対象: `src/Meltype.Engine/Detection/` 全5ファイル、`src/Meltype.Core/Detection/` 全20ファイル（テキスト閲覧のみ。実行・ビルド・git操作なし）。関連するConversion側は入口確認のため `Conversion/TextSegments.cs`・`KeyReader.cs`・`ProtectedSpan.cs`・`SigilWord.cs`、`Composition/CompositionLearning.cs`、`Ime/MeltypeRuntime.cs` も読んだ。行番号は目安（ファイル先頭=1）。
 
 ## 0. 全体像: 格子が2つある（重要）
