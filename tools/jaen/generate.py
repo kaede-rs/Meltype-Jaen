@@ -291,6 +291,12 @@ def load_pools():
     pools["romanized"] = sorted({
         w for w in _tokens("dictionaries/special/romanized-japanese.txt")
         if alpha(w)})
+    # 笑い w (w / ww / www ...) は後処理 (WordJudge) の担当。英語プールに
+    # 残すと日本語文脈で www=E の例を学習してしまうため全英語プールから除く。
+    for name in ("en_common", "en_tech", "en_scowl", "en_spelling",
+                 "en_proper", "romanized"):
+        pools[name] = [w for w in pools[name]
+                       if not re.fullmatch(r"w+", w.lower())]
     return pools
 
 

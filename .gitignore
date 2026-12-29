@@ -57,3 +57,6 @@ native/dictionary/meltype.dic
 
 # Meltype-Jaen: jaen 学習データ生成物（tools/jaen/generate.py で再生成、コミットしない）
 tools/jaen/data/
+
+# Meltype-Jaen: 実データ評価セット（個人データ、コミットしない。設計 §12.4）
+tools/jaen/real-eval/

@@ -15,6 +15,7 @@ jaen の合格条件「jaen >= 本家」の基準値になる。
 """
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -102,8 +103,10 @@ def score_rows(devtools, rows, workers):
         "boundary_tp": tp, "boundary_fp": fp, "boundary_fn": fn,
         "boundary_precision": round(precision, 4),
         "boundary_recall": round(recall, 4),
-        "boundary_f1": round(2 * precision * recall / (precision + recall), 4)
-        if precision + recall else 0.0,
+        # 正解境界が無い集合 (contrast は単一言語) では F1 は定義できない
+        # ので 0.0 でなく null にする。
+        "boundary_f1": (round(2 * precision * recall / (precision + recall), 4)
+                        if tp + fn and precision + recall else None),
         "span_exact_rate": round(exact / scored, 4) if scored else None,
     }, preds
 
@@ -139,12 +142,27 @@ def main():
 
     heldout = load("heldout")[:args.heldout]
     contrast = load("contrast")[:args.contrast_pairs * 2]
+    dic_path = os.environ.get("MELTYPE_DIC") or os.path.join(
+        REPO, "native/dictionary/meltype.dic")
+    dic_sha256 = None
+    if os.path.isfile(dic_path):
+        dic_sha256 = hashlib.sha256(open(dic_path, "rb").read()).hexdigest()
     report = {"devtools": os.path.relpath(args.devtools, REPO),
+              "upstream_commit": "419986efd",
+              "meltype_dic": os.path.relpath(dic_path, REPO),
+              "meltype_dic_sha256": dic_sha256,
               "heldout_n": len(heldout), "contrast_n": len(contrast)}
     report["heldout"], _ = score_rows(args.devtools, heldout, args.workers)
     report["contrast"], preds = score_rows(args.devtools, contrast, args.workers)
     report["contrast_target"] = contrast_accuracy(contrast, preds)
     path = os.path.join(HERE, "baseline-report.json")
+    if not report["heldout"]["scored"] and not report["contrast"]["scored"]:
+        # MELTYPE_DIC 未設定・DevTools 未ビルド等で全件失敗した場合は、
+        # 既存の基準値レポートを空の結果で上書きしない。
+        print("全件失敗のため baseline-report.json は上書きしない "
+              "(MELTYPE_DIC と DevTools ビルドを確認)", file=sys.stderr)
+        print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+        return 1
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2, sort_keys=True)
         fh.write("\n")

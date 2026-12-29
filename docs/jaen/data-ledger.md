@@ -18,7 +18,7 @@ jaen の学習データ生成（`tools/jaen/generate.py`）が使う出典、ラ
 | 分野語の読み・英字綴り（ja_words / en_spelling） | `dictionaries/words/*.txt` のうち冒頭に GPL-3.0-or-later の明記がある手書き辞書（下の除外を除く） | Meltype のために作成 | GPL-3.0-or-later |
 | 一般英単語（en_common） | `dictionaries/special/treat-as-english.txt`、`dictionaries/engine/english.txt` | Meltype のために作成（THIRD-PARTY-NOTICES「そのほかの辞書」） | GPL-3.0-or-later |
 | 技術語（en_tech の一部） | `dictionaries/special/english-before-suru.txt` | Meltype のために作成（同上） | GPL-3.0-or-later |
-| 技術語・日本語文中の英単語（en_tech の一部） | `dictionaries/engine/english-in-japanese.txt` | Tatoeba 日本語文での出現数（CC BY 2.0 FR、投稿者一覧は同ファイル冒頭）と Wiktionary（CC BY-SA 4.0）由来の表 | CC BY 2.0 FR / CC BY-SA 4.0 |
+| 技術語・日本語文中の英単語（en_tech の一部） | `dictionaries/engine/english-in-japanese.txt` | Tatoeba 日本語文での出現数（CC BY 2.0 FR、投稿者一覧は同ファイル冒頭）、Wiktionary（CC BY-SA 4.0）由来の表（`dictionaries/tables/meanings.txt`）、Visual Studio Code 日本語パック（Japanese Language Pack for Visual Studio Code、Copyright (c) Microsoft Corporation）由来の語（出典は同ファイル冒頭に明記） | CC BY 2.0 FR / CC BY-SA 4.0 / MIT（VS Code 日本語パック分） |
 | 英単語の広い語彙（en_scowl） | `dictionaries/special/english-words.generated.txt` | SCOWL 2020.12.07（`tools/make-english-words.ts`） | SCOWL の許諾条件（Copyright 2000-2018 Kevin Atkinson ほか、全文は THIRD-PARTY-NOTICES.md。表示を保持して使用・複製・配布可） |
 | 固有名詞（en_proper） | `dictionaries/engine/propernouns.txt` | Meltype のために作成（「そのほかの辞書」） | GPL-3.0-or-later |
 | 曖昧語（romanized） | `dictionaries/special/romanized-japanese.txt` | Meltype のために作成（同上） | GPL-3.0-or-later |
@@ -72,7 +72,7 @@ jaen の学習データ生成（`tools/jaen/generate.py`）が使う出典、ラ
   部分文字列は短い側が 8 文字以上のときだけ数える。8 文字未満は
   "github" "shimasu" のような汎用断片が両側に日常的に現れ、文の混入とは
   言えないため（完全一致は 8 文字未満でも除去する）。
-- 生成時に除去した候補: train 2,357 件、heldout 143 件、contrast 45 件。
+- 生成時に除去した候補: train 2,360 件、heldout 143 件、contrast 45 件。
 - 最終検査（生成後、別経路の再検査含む）: 生成 217,000 件に対して
   完全一致 0、部分文字列ヒット 0。証拠は
   `tools/jaen/contamination-report.json`、再実行は
@@ -88,7 +88,89 @@ jaen の学習データ生成（`tools/jaen/generate.py`）が使う出典、ラ
   Python 標準ライブラリのみ、実測約 14 秒）
 - 件数: train 200,000 文、heldout 12,000 文、contrast 2,500 組（5,000 文）
 - SHA-256 / サイズ:
-  - train.jsonl: `99bc24ae18550d42f6b06e04e1cd1bed6c4f03bbf3de063e6a1816ba5a6f2fcc`（41,534,372 バイト）
+  - train.jsonl: `4cc337a40607c39cb70d3e0fc940ea89605e721d2689acac01d47e8fd04b5929`（41,537,094 バイト）
   - heldout.jsonl: `cd4dba2fd5aae48bf391c91763c7f1ee3764aece96a672433c57a115ce16ab08`（2,705,158 バイト）
   - contrast.jsonl: `bd5f2b770dc69868f80fae4e4952dd6573251aa0c6c9882fa4989cc7c11e19a3`（1,587,172 バイト）
 - 分布統計の正本は `tools/jaen/stats.json`（生成のたびに更新）。
+
+## 入力辞書ファイルの SHA-256（2026-12-29 時点、使用したもの 64 件）
+
+再生成の入力を特定するための記録。`dictionaries/words/*.txt` は冒頭に
+GPL-3.0-or-later の明記があり、除外（wikipedia-* / *.generated.txt /
+voice-synthesis.txt / contributors.txt）に当たらない 54 件だけを使う。
+
+- `dictionaries/special/readings.generated.txt`: `7fd67493578658a405260d936ab5aa2a5d57a463b5b193b9951e246a0570cd1c`
+- `dictionaries/special/readings-rare.generated.txt`: `e5151f6c1434002517f56b091a06b6f994db5a2de9c01d93c8bd511a214737d9`
+- `dictionaries/special/katakana.generated.txt`: `a1a2399fb07344e6b14d2416ff8073d25f3ee242c0f7fc47d53cccee9d4b38cf`
+- `dictionaries/special/treat-as-english.txt`: `c7e1f6a8b009284377e4bb24ad5babd821458a3a082c156ab8794ed484df42da`
+- `dictionaries/engine/english.txt`: `eaa88a5dc57b5cfacd42a8b9736fcc294fa916a30c0da678676e8423d133d74a`
+- `dictionaries/special/english-before-suru.txt`: `6dcea5e7a117af237855b0ce8454de91a35f598b6213d28cf7e1f58358d1d604`
+- `dictionaries/engine/english-in-japanese.txt`: `fe005b781deb060177090f0ec6d40e7919bc3987dc63c2c1dd96b05a4c6e220b`
+- `dictionaries/special/english-words.generated.txt`: `5b1a10cdd165ed0f1969c0eb6a2f838aea23b96fbd3b0811e26c56c0cbec1c4f`
+- `dictionaries/engine/propernouns.txt`: `e8a89823f96142303523f971f28c96af9b48430d48bfebcbe4ebeebfda73fbef`
+- `dictionaries/special/romanized-japanese.txt`: `5a5be5ca1bfde0b302768fab6121f6b940258e0a59157d3d68b60de95c75a229`
+- `dictionaries/words/ai.txt`: `7a253efe100bada6bb3ec10e81e11e29486a40caa7d2cea93cea566101360a19`
+- `dictionaries/words/apps.txt`: `83b436cd1d972ffcfbefee55c4c53a612e9764187f5df4186e049699e9c4f9a0`
+- `dictionaries/words/bluearchive.txt`: `95ff9e2330d588c6aeffa55899c6d35af0ddd8ea116677fe0d9bec6ff86b2796`
+- `dictionaries/words/business.txt`: `0cfb3f28a1dd6f31f739105aa15a99412ff0262d155da4486be14383d3b19eeb`
+- `dictionaries/words/cars.txt`: `74e6296f740a17b772257928d733e3d03873225c2ed9104b80a614dcbf096dc9`
+- `dictionaries/words/competitive-programming.txt`: `a82774aa1b222d44c95f3a019d31017869bb1c69a41522aad601cda72643db90`
+- `dictionaries/words/computers.txt`: `712b7a463cc9ed89ccca2a3f9877b6844856642aaa6ea3fe7dfd8377129a28f8`
+- `dictionaries/words/developer-tools.txt`: `722a389bf20ae54c242bb162e6fe33f4a7fe61b654a9031ccfc651ad694b05f6`
+- `dictionaries/words/electronics.txt`: `4148d657d0a7e500920ea772c2d83f01abd348b93f97708c1dde2f8edc946750`
+- `dictionaries/words/energy.txt`: `67611476242a2dc98e9ce9d60ae181543ca9a1c46a8f0710ca280755b7a5b9e7`
+- `dictionaries/words/english-names.txt`: `2ab2b25968167db65adacede81e82368eef79e356e84d8595d0e210a2a31e9f7`
+- `dictionaries/words/fashion.txt`: `136320d12afc63c962c45063f7a26e8f61f874248f6a5293bf5c7bb040657147`
+- `dictionaries/words/fonts.txt`: `962c8a25a8eec8d08648941a52fa787a0613bd07321918b1d2422af25ffed876`
+- `dictionaries/words/food.txt`: `06cb5d7086afd33632ed151c120eed4827000e678e2baf1cc601e0bc48550691`
+- `dictionaries/words/gakumas.txt`: `41d2e09e690e527604b958b3118448682aeee641ac3381182d087de917cd81a3`
+- `dictionaries/words/games.txt`: `71a301e62376e34392aee71c44b1a47ac81cea24eec4f7b6e30f26ec9c44b79b`
+- `dictionaries/words/gears.txt`: `0178f937e48bbc20ef526935a09d45108fe7c2af469d61f3c1513e7135b2381c`
+- `dictionaries/words/general.txt`: `5ef1039d6ab35dfde19a5be9911158a26b782dacb1709fdc91277b03f4a6188e`
+- `dictionaries/words/genshin.txt`: `cd79fc05946a5103ad6006f3641fad1ffdb7005c86a14e993932a0912b1d4a75`
+- `dictionaries/words/greek-letters.txt`: `b8294e04d84b23818f59440a25e64046d20d50812edef08b2b681053c3b84420`
+- `dictionaries/words/housing.txt`: `6ac3269c4f2cd922273d25e8066bcc1be94d71a2641e46c499a6933f2327976d`
+- `dictionaries/words/hsr.txt`: `427ac10c37006d8515113b5b66e7533d4d9da242a91355bd26962ee6cf4a9799`
+- `dictionaries/words/input-methods.txt`: `bf85ce073860d9629a1a2f1c6c3fa3e61361c7c90eaeefa4c5ef05da00201a9e`
+- `dictionaries/words/linux.txt`: `be9ba3ea23d79599c6abe22f0f85cae35378897ba468c2535ce88c8b4ad5bd74`
+- `dictionaries/words/mahjong.txt`: `295d074b72b6d9c4160223bd5322cf934a3dfacc1687eddde090f1f136c42a91`
+- `dictionaries/words/media-formats.txt`: `3bc2c30eeb12d4ec34e2b82b0de6756eac4b7d77e4972800f931f17072456678`
+- `dictionaries/words/mobile-carriers.txt`: `2d5e845f00d2db594c8062f23a7deb26d0b0b6182a4eea26e09789d5cacef816`
+- `dictionaries/words/movies.txt`: `4422788152a64dbddd9d9141477b0885271d23e61e62b13d7aaf141dee366cc2`
+- `dictionaries/words/music-theory.txt`: `1503ba85f5fc2f5810b2d3b1f3af56d288de06924bc56bad374c83bc65399971`
+- `dictionaries/words/music.txt`: `e552486549f1dc0faf080a564682147cf2e888b58923442ddf7cbe97b1ac30bf`
+- `dictionaries/words/networking.txt`: `84e3dc8af2a9e1b33b6335a248b2b97b84a094bf2ce5f359b4aa54dcb254fb20`
+- `dictionaries/words/payments.txt`: `27b31fb5b89f72247e2aa85edbfba779eab33f07fe2b20d5c7ed07fc94b92442`
+- `dictionaries/words/places.txt`: `495e9976e45bead280472232847b33e1d0ed181207f1cd8bd0c8ea97d9a2320d`
+- `dictionaries/words/railways-terms.txt`: `abdc6218e05501344291bd8d153c41b9f0181ddab5d79d51ff116db0384c308f`
+- `dictionaries/words/retail.txt`: `bd1ff4e8f2feab7fa10a743946010d198af9136e4ae5aa299002015d40b652e2`
+- `dictionaries/words/school-subjects.txt`: `9306450fc0d5557d6de6e21730dae32dc68cc24d781721c1d151ea9db160d67a`
+- `dictionaries/words/science.txt`: `5e03334c3e39d31cc6ad78731bcad04636c1f86d0d9b76f05b423a508bf56211`
+- `dictionaries/words/security.txt`: `f626063fd1afdea68dc7fe6c88c26ed7802f9185324f8e4eeff36913c4b9044d`
+- `dictionaries/words/semiconductors.txt`: `5a904ce7219b6dd643371f0d9e4a1f888135d535c92da1f55550c2989d2af6ae`
+- `dictionaries/words/slang.txt`: `cb926e12e0a05553dd1b878a353a89e1cabe23d2ceba96ac8e98de4b4052dba2`
+- `dictionaries/words/software.txt`: `3c2af35a85ceebfc61cf725839c10b02e953d0a7728036f5c75989673f16d768`
+- `dictionaries/words/spoken.txt`: `efcd5290d7a94cb46bf8795791fcfa7de14c0a86b5de8fe02fb36ed110037db4`
+- `dictionaries/words/streaming.txt`: `88e64d2d9beb59f80add261ce20799037f39b09c0f0564ac46a0931141b567b0`
+- `dictionaries/words/symbols.txt`: `aa18037cdfe80f4f7691ba655721f1a3355e0c281d6aa9e1cb577c5a69d8b14f`
+- `dictionaries/words/takanotsume.txt`: `96c14ff1ee0649165e21fe1017422c0b440a769c00a04e9d0641f3ecaed13dc2`
+- `dictionaries/words/transport.txt`: `c9a2b213335f3410639f02be52803257d079fcc6c5909e7b27a1d752a89a1c3e`
+- `dictionaries/words/unknown-brands.txt`: `4986be9cb453ce2573f3f1aab814dc85533193408341708e377d9ad293ccb184`
+- `dictionaries/words/variant-kanji.txt`: `52c9a8c59d2c56ce8fcc3745220edf9b0f0a3eb97ec50b6da90c0fd42d3d9906`
+- `dictionaries/words/vrchat.txt`: `b8ca47020cd319866a7337bd0d8dd9ecbfe93732548993fc65bb43834ac88b2b`
+- `dictionaries/words/web-services.txt`: `f6c98ceb7e41b1b8101c65fb66b67014ab19fdac75cb7419acd43a3d77a61ce0`
+- `dictionaries/words/werewolf.txt`: `e293f7930869826395fd7308fc3a3931529ccc091fb570b5f0ce9086acc016ef`
+- `dictionaries/words/works.txt`: `8a105e1d4e9356ae20a698199950a3f80664d787c1da55876f6294f27703e864`
+- `dictionaries/words/wuwa.txt`: `41d2e55ecc7969e0d8de541a56a9805a91711135128266f52d3acf81f2bff961`
+- `dictionaries/words/zzz.txt`: `b659502898d327f5beccb9fa8bf2a5f1007f3f9689ca102e3b7ec6c4b4f895ac`
+
+## 判定専用辞書の配布判断（設計 §4）
+
+- 判定専用辞書（english-* 系・readings 系・treat-as-english・
+  romanized-japanese 等、上表の学習生成元）は、Phase 4 で jaen へ置換する際に
+  **配布物から外す方向**とする。変換に要る辞書（meltype.dic 等）は残す。
+- ただし学習データの生成元として repo には残す（再生成・再学習に必要で、
+  出典・ライセンス表示も repo 側で維持する）。配布から外すのは同梱物の話で、
+  repo からの削除ではない。
+- Phase 4 で実際に外す際は、全呼び出し元を確認し、温存・後処理（笑い w 等）が
+  参照する語彙が残っていないことを確かめてから外す（設計 §4 の前提通り）。

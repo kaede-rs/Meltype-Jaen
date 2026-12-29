@@ -3,7 +3,9 @@
 """評価データ混入チェック。
 
 評価データ (Quality / mixed-context / ConversionCases / Typing Cases /
-perf 例文 2 種、.skip.tsv 含む) から打鍵列を抽出し、生成データに対して
+perf 例文 2 種、.skip.tsv 含む) と実データ評価セット
+(tools/jaen/real-eval/、個人データのため .gitignore 済み。無ければ
+スキップしレポートに記録する) から打鍵列を抽出し、生成データに対して
   (a) 完全一致
   (b) 評価打鍵列が生成例の部分文字列
   (c) 生成例が評価打鍵列の部分文字列
@@ -101,7 +103,60 @@ def extract_eval():
             line = raw.strip()
             if line and not line.startswith("#"):
                 out.append((name, line))
+
+    # 実データ評価セット (設計 §12.4): tools/jaen/real-eval/ 配下の
+    # *.jsonl (keys / intended / context_before)・*.tsv (1 列目)・
+    # *.txt (1 行 1 例) を混入チェック対象に含める。未受領でディレクトリ
+    # 自体が無い場合はスキップし、その旨をレポートに記録する
+    # (real_eval_status() が状態を返す)。
+    for path in real_eval_files():
+        if path.endswith(".jsonl"):
+            for raw in open(path, encoding="utf-8"):
+                if not raw.strip():
+                    continue
+                row = json.loads(raw)
+                for field in ("keys", "intended", "context_before"):
+                    if row.get(field):
+                        out.append(("real-eval", str(row[field])))
+        elif path.endswith(".tsv"):
+            for raw in open(path, encoding="utf-8"):
+                line = raw.rstrip("\n")
+                if line and not line.startswith("#"):
+                    out.append(("real-eval", line.split("\t")[0]))
+        else:
+            for raw in open(path, encoding="utf-8"):
+                line = raw.strip()
+                if line and not line.startswith("#"):
+                    out.append(("real-eval", line))
     return out
+
+
+REAL_EVAL_DIR = os.path.join(os.path.dirname(__file__), "real-eval")
+
+
+def real_eval_files():
+    if not os.path.isdir(REAL_EVAL_DIR):
+        return []
+    return sorted(
+        path for ext in ("*.jsonl", "*.tsv", "*.txt")
+        for path in glob.glob(os.path.join(REAL_EVAL_DIR, ext)))
+
+
+def real_eval_status(eval_items=None):
+    """実データ評価セットの混入チェック対象としての状態 (レポート用)。"""
+    files = real_eval_files()
+    count = (sum(1 for name, _s in eval_items if name == "real-eval")
+             if eval_items is not None else None)
+    return {
+        "dir": "tools/jaen/real-eval",
+        "present": bool(files),
+        "files": [os.path.basename(f) for f in files],
+        "extracted_strings": count,
+        "skipped": not files,
+        "note": ("real-eval 内の評価ファイルを混入チェック対象に含めた"
+                 if files else
+                 "real-eval が無い (未受領) ためスキップした"),
+    }
 
 
 class AhoCorasick:
@@ -215,6 +270,7 @@ def check_files(paths):
     exact_hits = len(gen_set & index.eval_norm)
 
     report = {
+        "real_eval": real_eval_status(eval_items),
         "substring_min": SUBSTRING_MIN,
         "normalization": "lowercase, strip non [a-z0-9]",
         "eval_sources": dict(Counter(name for name, _s in eval_items)),

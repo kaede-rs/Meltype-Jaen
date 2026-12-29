@@ -23,5 +23,13 @@
   "hits_generated_in_eval_reverse_count": 0,
   "hits_per_example": 0,
   "normalization": "lowercase, strip non [a-z0-9]",
+  "real_eval": {
+    "dir": "tools/jaen/real-eval",
+    "extracted_strings": 0,
+    "files": [],
+    "note": "real-eval が無い (未受領) ためスキップした",
+    "present": false,
+    "skipped": true
+  },
   "substring_min": 8
 }

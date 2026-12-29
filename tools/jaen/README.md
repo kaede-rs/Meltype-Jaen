@@ -15,6 +15,7 @@
 python3 tools/jaen/generate.py            # data/*.jsonl と stats.json を作る
 python3 tools/jaen/verify.py              # 分割・形式の独立検証
 python3 tools/jaen/contamination.py       # 評価データ混入チェック（証拠を残す）
+python3 tools/jaen/test_contamination.py  # 混入チェックの fixture 自己テスト
 python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記）
 ```
 
@@ -47,6 +48,19 @@ python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記
 モデル用タグ（B-J/I-J/B-E/I-E）は `labels` の連続区間から機械的に作れる。
 `-` の位置はマスクする。
 
+ハイフンの規約: 打鍵列中の `-` が常に literal とは限らない。長音「ー」を
+`-` で打った位置は日本語区間の一部なので `J` ラベル、英単語内のハイフン
+（`well-known` 型）は英語区間の一部なので `E` ラベルが付く。空白・数字・
+記号など前処理で確定する位置だけが literal の `-` ラベルになる。Phase 3 の
+マスクは打鍵文字ではなくラベルで決めること（`-` ラベルの位置だけをマスクし、
+`J`/`E` ラベルの `-` は学習・採点対象に含める）。
+
+形式 v1 の範囲: 現形式は打鍵列・文字ごとラベル・文型・語彙・フラグ
+（contrast は組メタデータ）までで、前文脈（context_before）と担当
+（model／前処理マスク／後処理／読み側）メタデータは含まない。Phase 3 開始時に
+前文脈特徴や担当別評価を使う場合は、フィールドを追加して再生成する
+（形式 v1 のまま後付けで解釈しない）。
+
 ## 規模と分割
 
 | 分割 | 件数 | 文型数 | 平均長 | ラベル文字比 J/E/- |
@@ -63,7 +77,7 @@ train 規模の判断: 目安 10 万文に対し、生成 14 秒・約 42MB と�
 - 語彙: 内容語彙を語ハッシュで train 76% / heldout 12% / contrast 12% に
   分ける。同じ語はどの辞書から来ても同じ分割に入る。heldout 専用語彙は
   train に現れない（`verify.py` が全例の `vocab` で機械的に確認する。
-  実使用の相異なる内容語彙は train 87,139 語、heldout 7,789 語、
+  実使用の相異なる内容語彙は train 87,164 語、heldout 7,789 語、
   contrast 2,696 語で、分割間の重なり 0）。
 - 文型: 文型 ID は分割ごとに専用で、重なり 0（同上）。
 - seed: 分割ごとに seed を分けて生成する。
@@ -93,8 +107,8 @@ train 規模の判断: 目安 10 万文に対し、生成 14 秒・約 42MB と�
 
 語彙の出典プール（件数はフィルタ後）: 日本語は readings 系
 （ja_common 17,595、ja_verb 1,589、ja_iadj 316、ja_katakana 40,787、
-ja_rare 96,608）と words 系（ja_words 2,309）。英語は en_common 2,681、
-en_tech 898、en_scowl 158,849、en_spelling 1,006（words 系 SPELLING）、
+ja_rare 96,608）と words 系（ja_words 2,309）。英語は en_common 2,680、
+en_tech 897、en_scowl 158,849、en_spelling 1,006（words 系 SPELLING）、
 en_proper 567。曖昧語は romanized 131 語 + 同綴語 63 語 + 短い機能語
 5 語で、かな対応が取れるものは 124 語（tokyo のように日本語として
 打つ綴りが違う語は対照対象から外れる）。
@@ -105,8 +119,20 @@ en_proper 567。曖昧語は romanized 131 語 + 同綴語 63 語 + 短い機能
 perf 例文 2 種、`.skip.tsv` 含む）2,593 件に対し、正規化形
 （小文字化＋英数字以外を除去）で完全一致・両方向の部分文字列
 （短い側 8 文字以上）を検査し、ヒット 0。生成時に除去した候補は
-train 2,357 件、heldout 143 件、contrast 45 件。
+train 2,360 件、heldout 143 件、contrast 45 件。
 詳細と閾値の理由は台帳、証拠は `contamination-report.json`。
+
+実データ評価セットは `tools/jaen/real-eval/` に置く（個人データのため
+`.gitignore` 済み、コミットしない。設計 §12.4）。`contamination.py` は
+同ディレクトリの `*.jsonl`（keys / intended / context_before）・`*.tsv`
+（1 列目）・`*.txt`（1 行 1 例）があれば混入チェック対象に含め、無ければ
+スキップしてレポートの `real_eval` にその旨を記録する。現時点では未受領で
+スキップ中（`contamination-report.json` の `real_eval.skipped: true`）。
+
+混入チェック自体の fixture 自己テストは `test_contamination.py`
+（完全一致・正規化一致・評価⊂生成・生成⊂評価・短い完全一致を検出し、
+無関係文字列と閾値未満の断片を検出しない 10 ケース、2026-12-29 実行で
+10/10 通過）。カテゴリ別目視 100 件の記録は `visual-check.md`。
 
 ## 本家判定器の基準値
 
@@ -128,7 +154,16 @@ DevTools の `--segments`（打鍵列 1 件を受けて EN:/JA: 区間を返す 
 | heldout 1,000 文 | 0.8947 | 0.8264 / 0.9754 | 0.845 | — |
 | contrast 500 組（1,000 文） | —（注） | — | 0.898 | 0.948（962 件中、揺れ・ミスで対象綴りが無い 38 件は除外） |
 
-注: contrast の各例は単一言語なので正解境界が無く、F1 は定義できない。
+注: contrast の各例は単一言語なので正解境界が無く、F1 は定義できない
+（レポートでは `boundary_f1: null`）。レポートには本家コミット
+（`upstream_commit: 419986efd`）と `meltype.dic` のパス・SHA-256 も記録する。
+MELTYPE_DIC 未設定・DevTools 未ビルド等で全件失敗した場合は、既存の
+`baseline-report.json` を上書きしない。
+
+指標の注意: 上表の区間完全一致は文全体（日英文字のラベル列全体）の一致率、
+対照正解率は個別件の正解率であり、設計 §12.3 の主指標（正解区間がそのまま
+再現された割合・組の両方とも正解した組の割合）とは定義が違う。Phase 3 では
+§12.3 の主指標も測り、jaen との比較は同じ指標同士で行う。
 本家が余分に割った境界は 114 件。heldout の境界誤りは偽陽性 183 件・
 偽陰性 22 件で、未見語彙の日本語を英語片に割る誤りが主とみられる
 （heldout は語彙・文型とも未見の厳しい条件）。

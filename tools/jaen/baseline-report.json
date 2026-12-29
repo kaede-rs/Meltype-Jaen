@@ -1,6 +1,6 @@
 {
   "contrast": {
-    "boundary_f1": 0.0,
+    "boundary_f1": null,
     "boundary_fn": 0,
     "boundary_fp": 114,
     "boundary_precision": 0.0,
@@ -28,5 +28,8 @@
     "scored": 1000,
     "span_exact_rate": 0.845
   },
-  "heldout_n": 1000
+  "heldout_n": 1000,
+  "meltype_dic": "native/dictionary/meltype.dic",
+  "meltype_dic_sha256": "139a63552102713ff512c06451495c999e52b47c0b998e5307a3cd926320e1c8",
+  "upstream_commit": "419986efd"
 }
