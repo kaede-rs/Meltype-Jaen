@@ -51,6 +51,35 @@ internal static class Program
                     Console.WriteLine(Conversion.TextSegments.ExplainSegments(typed));
                 }
                 return 0;
+            case "--segments-batch":
+                // jaen 評価用 (Meltype-Jaen): 標準入力から 1 行に「打鍵列<TAB>前文脈」を受け取り、
+                // 1 行ごとに "EN:.. | JA:.." の区間列を返す。前文脈は確定済みテキストとして
+                // 本番と同じ CompositionContext 経由で判定に渡す。学習・ユーザー辞書は空。
+                {
+                    var detector = Detection.CompositionDetector.CreateDefault();
+                    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+                    string? line;
+                    while ((line = Console.ReadLine()) is not null)
+                    {
+                        var tab = line.IndexOf('\t');
+                        var keys = tab < 0 ? line : line[..tab];
+                        var before = tab < 0 ? "" : line[(tab + 1)..];
+                        var text = new Conversion.CompositionTextState();
+                        foreach (var c in keys) text = Conversion.TextEdits.Append(text, c);
+                        Composition.CompositionEnv? env = null;
+                        env = TestSupport.Env(detector) with
+                        {
+                            Before = before.Length == 0 ? null : before,
+                            Context = () => Composition.CompositionContext.ContextOf(
+                                new Composition.CompositionState(), env!),
+                        };
+                        var typed = Conversion.TypedText.Of(text, env);
+                        Console.WriteLine(string.Join(" | ",
+                            Conversion.TextSegments.Segments(typed)
+                                .Select(s => (s.IsEnglish ? "EN:" : "JA:") + s.Raw)));
+                    }
+                }
+                return 0;
             case "--accuracy":
                 // --accuracy 出力ファイル [相手の版の結果 …]: 精度の例ごとの結果 (Pull Request のチェック「精度の比較」で main と比べる。Checks.Accuracy)
                 Checks.Accuracy(args[1], args.Skip(2));

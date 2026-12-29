@@ -1,35 +1,51 @@
 {
   "contrast": {
-    "boundary_f1": null,
+    "boundary_f1": 0.0,
     "boundary_fn": 0,
-    "boundary_fp": 114,
+    "boundary_fp": 744,
     "boundary_precision": 0.0,
-    "boundary_recall": 1.0,
+    "boundary_recall": null,
     "boundary_tp": 0,
+    "char_accuracy": 0.9703,
     "failed": 0,
-    "scored": 1000,
-    "span_exact_rate": 0.898
+    "n": 5000,
+    "scored": 5000,
+    "sentence_exact": 0.8742,
+    "span_reproduction": 0.9492,
+    "span_total": 12463
   },
-  "contrast_n": 1000,
   "contrast_target": {
-    "accuracy": 0.948,
-    "scored": 962,
-    "unscorable": 38
+    "excluded": 473,
+    "individual_accuracy": 0.9353,
+    "individual_n": 4527,
+    "pair_accuracy": 0.8786,
+    "pairs": 2068
+  },
+  "data_sha256": {
+    "contrast": "0b165ed5f43869faef1d2678a295735415c8d6488a6988f72d85b304092c7d7d",
+    "heldout": "c2c691485cfc11252390b13fde8bb895a8d561dbdc6180a9ba294b4fdbb85dc6"
   },
   "devtools": "src/Meltype.Core.DevTools/bin/Release/net11.0/Meltype.Core.DevTools",
+  "elapsed_seconds": 23.7,
   "heldout": {
-    "boundary_f1": 0.8947,
-    "boundary_fn": 22,
-    "boundary_fp": 183,
-    "boundary_precision": 0.8264,
-    "boundary_recall": 0.9754,
-    "boundary_tp": 871,
+    "boundary_f1": 0.8836,
+    "boundary_fn": 410,
+    "boundary_fp": 2414,
+    "boundary_precision": 0.8162,
+    "boundary_recall": 0.9632,
+    "boundary_tp": 10720,
+    "char_accuracy": 0.9781,
     "failed": 0,
-    "scored": 1000,
-    "span_exact_rate": 0.845
+    "n": 12000,
+    "scored": 12000,
+    "sentence_exact": 0.8281,
+    "span_reproduction": 0.9251,
+    "span_total": 33543
   },
-  "heldout_n": 1000,
+  "input": "keys + context_before (jaen 評価と同一セット)",
+  "kind": "synthetic",
   "meltype_dic": "native/dictionary/meltype.dic",
   "meltype_dic_sha256": "139a63552102713ff512c06451495c999e52b47c0b998e5307a3cd926320e1c8",
+  "note": "合成 heldout/contrast の本家基準値。実データ評価は別に報告する",
   "upstream_commit": "419986efd"
 }
