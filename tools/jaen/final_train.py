@@ -1,0 +1,241 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Meltype Contributors
+"""最終学習レシピ (2026-12-30 Kaede 承認)。
+
+全語彙プールで、(1) 既存 train 文型、(2) フレーズのランダム合成
+(助詞×英単語の組み合わせを広げる。凍結セットの文型・言い回しは使わない)、
+(3) 曖昧語対照ペア (評価・凍結とは別文型) を最初から混ぜて学習する。
+合否は凍結セット + 実データ。未知語 heldout は診断指標として報告する。
+epoch 数は固定で、凍結セットによるモデル選択はしない。
+"""
+
+import hashlib
+import json
+import os
+import random
+import sys
+import time
+
+import torch
+from torch import nn
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generate as gen  # noqa: E402
+from contamination import (ContaminationIndex, extract_eval,  # noqa: E402
+                           frozen_keys, normalize)
+from contrast_fix import make_training_pairs  # noqa: E402
+from diagnose import _load_named, score_rows  # noqa: E402
+from dict_features import FEATURE_DIM, DictFeatures  # noqa: E402
+from frozen import _full_pools  # noqa: E402
+from model import ARCHITECTURES  # noqa: E402
+from train import batch, encode  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SEED = 20261230
+
+# 凍結セットの言い回しは学習側で使わない (frozen.py の文型と分離)。
+_FORBIDDEN = ("って", "みたいな", "くらい", "のほうが", "さえあれば",
+              "なんて", "こそ", "むけの", "いりの", "だけが", "として",
+              "ほど", "みたら", "belongs", "keep the", "after the",
+              "because the", "without the", "before you")
+
+
+def _phrase_templates():
+    """フレーズのランダム合成。助詞・接続・語順の組み合わせを広げる。"""
+    T = {}
+    particles = ["は", "が", "を", "に", "へ", "と", "も", "で", "から",
+                 "まで", "の", "や"]
+    connectives = ["けど", "ので", "たら", "ても", "ながら", "し",
+                   "てから", "まえに", "あとで"]
+
+    def noun_phrase(c):
+        kind = c.rng.random()
+        if kind < 0.45:
+            return [c.ja(c.ja_noun())]
+        if kind < 0.8:
+            return [c.en_seg(c.en())]
+        return [c.en_seg(c.en_tech())]
+
+    def joined(c, parts):
+        segments = []
+        for part in parts:
+            if isinstance(part, str):
+                segments.append(c.ja(part))
+            elif isinstance(part, tuple):
+                segments.append(part)
+            else:
+                segments.extend(part)
+        return segments
+
+    def synth(c):
+        pattern = c.rng.randrange(8)
+        p = lambda: c.rng.choice(particles)  # noqa: E731
+        if pattern == 0:
+            return joined(c, [noun_phrase(c), p(), noun_phrase(c), p(),
+                              c.ja(c.ja_verb(c.rng.choice(
+                                  ["past", "masu", "nai", "tai"])))])
+        if pattern == 1:
+            return joined(c, [noun_phrase(c), p(), noun_phrase(c), "は",
+                              c.ja(c.ja_iadj(c.rng.choice(
+                                  ["dict", "past", "nai"])))])
+        if pattern == 2:
+            return joined(c, [c.ja(c.ja_noun() + p()), c.en_seg(c.en_tech()),
+                              c.ja(c.rng.choice(gen._SURU_FORMS)),
+                              c.rng.choice(connectives),
+                              noun_phrase(c), p(),
+                              c.ja(c.ja_verb("past"))])
+        if pattern == 3:
+            return joined(c, [noun_phrase(c), "と", noun_phrase(c), "を",
+                              c.ja(c.ja_verb("past") + c.rng.choice(
+                                  connectives)),
+                              noun_phrase(c), "が",
+                              c.ja(c.ja_iadj())])
+        if pattern == 4:
+            words = [c.en_seg(c.en())]
+            for _ in range(c.rng.randrange(1, 4)):
+                words += [c.lit(" "), c.en_seg(c.en())]
+            return joined(c, [c.ja(c.ja_noun() + "は")] + words +
+                          [c.ja(c.rng.choice(["です", "だった", "をみた",
+                                              "がすき"]))])
+        if pattern == 5:
+            return joined(c, [c.en_seg(c.en_proper()), "の", noun_phrase(c),
+                              p(), c.ja(c.ja_verb("past") + "ので"),
+                              noun_phrase(c), "も",
+                              c.ja(c.ja_iadj("past"))])
+        if pattern == 6:
+            return joined(c, [noun_phrase(c), p(), noun_phrase(c), p(),
+                              noun_phrase(c), p(),
+                              c.ja(c.ja_verb(c.rng.choice(
+                                  ["past", "masu", "te"])))])
+        return joined(c, [c.ja(c.rng.choice(
+            ["きょうは", "あした", "いま", "さっき", "あとで"])),
+            noun_phrase(c), p(), c.en_seg(c.en_tech()),
+            c.ja(c.rng.choice(gen._SURU_FORMS) + c.rng.choice(connectives)),
+            noun_phrase(c), "は", c.ja(c.ja_iadj())])
+
+    for i in range(8):
+        T[f"phrase-synth-{i}"] = synth
+    return T
+
+
+def build_rows():
+    pools, ambig = _full_pools()
+    contamination = ContaminationIndex([s for _n, s in extract_eval()])
+    frozen_norm = frozen_keys()
+    seen = {r["keys"] for name in ("train", "heldout", "contrast",
+                                   "frozen", "frozen_contrast",
+                                   "known_vocab_heldout_template",
+                                   "known_vocab_train_template")
+            for r in _load_named(name)}
+
+    def checked(rows):
+        out = []
+        for row in rows:
+            if normalize(row["keys"]) in frozen_norm:
+                continue
+            if any(word in row["keys"] for word in _FORBIDDEN
+                   if word.isascii()):
+                continue
+            out.append(row)
+        return out
+
+    base_templates = gen._train_templates()
+    base, rej_c, rej_d = gen.generate_split(
+        "final-base", 120000, random.Random(f"{SEED}:base"), pools, ambig,
+        base_templates, gen._template_weights(base_templates),
+        contamination, seen)
+    print("base", len(base), "rejected", rej_c, rej_d, flush=True)
+
+    phrase_templates = _phrase_templates()
+    phrase, rej_c, rej_d = gen.generate_split(
+        "final-phrase", 140000, random.Random(f"{SEED}:phrase"), pools,
+        ambig, phrase_templates,
+        [1.0] * len(phrase_templates), contamination, seen)
+    print("phrase", len(phrase), "rejected", rej_c, rej_d, flush=True)
+
+    contrast = make_training_pairs(20000, seed=f"{SEED}:contrast")
+    print("contrast pairs", len(contrast) // 2, flush=True)
+
+    rows = checked(base) + checked(phrase) + contrast
+    random.Random(SEED).shuffle(rows)
+    digest = hashlib.sha256(
+        "\n".join(r["keys"] for r in rows).encode()).hexdigest()
+    print("total rows", len(rows), "keys sha256", digest, flush=True)
+    return rows, digest
+
+
+def main():
+    torch.set_num_threads(4)
+    torch.manual_seed(SEED)
+    rows, digest = build_rows()
+    extractor = DictFeatures("full")
+    encoded = encode(rows, extractor)
+    eval_sets = {name: _load_named(name) for name in
+                 ("frozen", "frozen_contrast", "contrast", "heldout")}
+    model = ARCHITECTURES["tcn"](dict_feature_dim=FEATURE_DIM)
+    print("params", sum(p.numel() for p in model.parameters()), flush=True)
+    epochs, batch_size, lr = 3, 256, 1e-3
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr,
+                                  weight_decay=0.01)
+    steps_per_epoch = (len(rows) + batch_size - 1) // batch_size
+    scheduler = torch.optim.lr_scheduler.OneCycleLR(
+        optimizer, max_lr=lr, total_steps=steps_per_epoch * epochs,
+        pct_start=0.05)
+    generator = torch.Generator().manual_seed(SEED)
+    history = []
+    started = time.time()
+    for epoch in range(epochs):
+        model.train()
+        indices = list(range(len(rows)))
+        indices.sort(key=lambda i: len(encoded[i]["ids"]))
+        chunks = [indices[i:i + batch_size]
+                  for i in range(0, len(indices), batch_size)]
+        order = torch.randperm(len(chunks), generator=generator).tolist()
+        total_loss = steps = 0
+        for chunk_index in order:
+            ids, kinds, context, flags, gold, mask, df = batch(
+                encoded, chunks[chunk_index])
+            loss = model.loss(ids, kinds, context, flags, gold, mask, df)
+            optimizer.zero_grad()
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            optimizer.step()
+            scheduler.step()
+            total_loss += float(loss.detach())
+            steps += 1
+        model.eval()
+        entry = {"epoch": epoch + 1,
+                 "loss": round(total_loss / steps, 4),
+                 "elapsed_seconds": round(time.time() - started, 1)}
+        for name, eval_rows in eval_sets.items():
+            result = score_rows(model, eval_rows, extractor)
+            entry[name] = {
+                "boundary_f1": (round(result["boundary_f1"], 4)
+                                if result["boundary_f1"] is not None
+                                else None),
+                "span_exact_match": round(result["span_exact_match"], 4),
+            }
+            if "contrast_target" in result:
+                entry[name]["pair_accuracy"] = round(
+                    result["contrast_target"]["pair_accuracy"], 4)
+        history.append(entry)
+        print(json.dumps(entry, ensure_ascii=False, sort_keys=True),
+              flush=True)
+        torch.save({"arch": "tcn", "seed": SEED, "epoch": epoch + 1,
+                    "dict_features": "full",
+                    "state_dict": model.state_dict()},
+                   os.path.join(HERE, "checkpoints", "tcn-final.pt"))
+    report = {"recipe": "full-vocab base120k + phrase140k + contrast20k pairs",
+              "rows": len(rows), "keys_sha256": digest, "epochs": epochs,
+              "lr": lr, "history": history,
+              "train_seconds": round(time.time() - started, 1)}
+    with open(os.path.join(HERE, "checkpoints", "tcn-final-report.json"),
+              "w", encoding="utf-8") as fh:
+        json.dump(report, fh, ensure_ascii=False, indent=2, sort_keys=True)
+        fh.write("\n")
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
