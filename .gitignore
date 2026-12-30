@@ -64,3 +64,4 @@ tools/jaen/real-eval/
 # Meltype-Jaen: 学習用 Python venv (tools/jaen、再作成手順は tools/jaen/README.md)
 tools/jaen/.venv/
 tools/jaen/checkpoints/
+tools/jaen/corpus-raw/

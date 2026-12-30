@@ -173,6 +173,7 @@ contrast の各例は単一言語で正解境界が無く、F1 は定義でき�
 python3 -m venv tools/jaen/.venv
 tools/jaen/.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
 tools/jaen/.venv/bin/pip install numpy onnx onnxruntime
+tools/jaen/.venv/bin/pip install fugashi unidic-lite sudachipy sudachidict_core  # 実コーパス用 (学習時のみ)
 tools/jaen/.venv/bin/python tools/jaen/train.py --arch tcn --epochs 4 --lr 1e-3 --augment 40000
 tools/jaen/.venv/bin/python tools/jaen/evaluate.py --arch tcn
 tools/jaen/.venv/bin/python tools/jaen/export.py --arch tcn
