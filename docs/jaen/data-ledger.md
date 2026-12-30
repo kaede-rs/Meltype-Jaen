@@ -174,3 +174,30 @@ voice-synthesis.txt / contributors.txt）に当たらない 54 件だけを使�
   repo からの削除ではない。
 - Phase 4 で実際に外す際は、全呼び出し元を確認し、温存・後処理（笑い w 等）が
   参照する語彙が残っていないことを確かめてから外す（設計 §4 の前提通り）。
+
+## 実コーパス（2026-12-30 試作）
+
+- 日本語 Wikipedia: wikimedia/wikipedia 20231101.ja 経由でランダム取得した
+  記事 10,160 件。CC BY-SA 4.0。重み配布時は表示＋継承（GPL-3.0-or-later、
+  既存の JMdict 由来と同じ扱い）。
+- Tatoeba 日本語文: downloads.tatoeba.org の jpn_sentences（249,030 文）。
+  CC BY 2.0 FR、一部 CC0。
+- 形態素解析は学習時のみ: fugashi + UniDic-lite（読み推定）、
+  Sudachi + SudachiDict core（読みの突き合わせ）。配布物には入れない。
+- 分割は記事・出典単位のハッシュで train 70% / dev2 15% / frozen2 予約 15%。
+  同じ記事が学習側と dev2/frozen2 に分かれない。
+- 回転前なので dev/frozen の言い回しを含む文は表層・読みの両方で除外。
+  評価データとの混入（完全一致・部分文字列）と frozen/dev 打鍵列の
+  完全一致も除外。
+- UniDic と Sudachi のかな読みが不一致の文は読み誤りの疑いで除外
+  （Wikipedia 28,315 文、Tatoeba 3,075 文）。
+- 生成物: `data/corpus.jsonl` 100,000 文（Wikipedia 60k + Tatoeba 40k、
+  SHA-256 `d6bacdf9…e71f2`、英字を含む文 7.0%）、
+  `data/dev2.jsonl` 8,000 文（SHA-256 `6726e096…c682`、英字を含む文 7.6%）。
+  本体と生データは repo に入れない。生成は `tools/jaen/corpus.py`（seed 固定）。
+- 読み推定の誤り率: 層化抜き取り 500 文（出典×英字有無×長さ）で
+  UniDic/Sudachi 突き合わせ＋不一致の目視判定。不一致 145 文はほぼ全て
+  数字・英字の読み方と記号の扱いの差（打鍵列では数字・英字は字面通りで正しい）で、
+  日本語の読み誤りは目視範囲で 0 件。対策（不一致文の除外）前は
+  500 文中 15〜20 文に読み誤りがあった（文単位約 3〜4%、トークン単位約 0.2%）。
+  両解析器が同じ誤りをする場合は検出できないため下限推定。
