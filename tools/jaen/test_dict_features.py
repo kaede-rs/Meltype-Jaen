@@ -41,5 +41,34 @@ class DictFeaturesTest(unittest.TestCase):
         self.assertAlmostEqual(rows[17][7], 4 / 12)   # en_longest_end
 
 
+class UpstreamDicParseTest(unittest.TestCase):
+    def test_sorted_words_front_coded(self):
+        # meltype.dic の SortedWords 形式を小さい fixture で復号する。
+        import struct
+        words = ["github", "push", "sushi"]
+        alphabet = sorted(set("".join(words)))
+        body = bytearray()
+        prev = ""
+        for word in words:
+            shared = 0
+            for a, b in zip(prev, word):
+                if a != b or shared >= 15:
+                    break
+                shared += 1
+            rest = word[shared:]
+            body.append(shared << 4 | min(len(rest), 15))
+            if len(rest) >= 15:
+                body.append(len(rest) - 15)
+            body.extend(alphabet.index(ch) for ch in rest)
+            prev = word
+        blocks = struct.pack("<ii", 0, len(words))
+        alphabet_bytes = "".join(alphabet).encode("utf-16-le")
+        data = blocks + alphabet_bytes + bytes(body)
+        sections = [(0, len(blocks)), (len(blocks), len(alphabet_bytes)),
+                    (len(blocks) + len(alphabet_bytes), len(body))]
+        self.assertEqual(
+            dict_features._sorted_words(data, sections, 0, 1, 2), words)
+
+
 if __name__ == "__main__":
     unittest.main()

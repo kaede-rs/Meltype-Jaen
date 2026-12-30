@@ -7,8 +7,15 @@
 判定そのものは jaen が行い、従来の辞書コスト格子探索は使わない。
 
 辞書の範囲:
-  full  全語彙 (最終モデル候補。heldout の語も辞書には入る)
-  train train 分割の語彙だけ (未知語の切り分け用)
+  full     全語彙 (最終モデル候補。heldout の語も辞書には入る)
+  train    train 分割の語彙だけ (未知語の切り分け用)
+  upstream 本家辞書 meltype.dic そのもの (実行時に再利用できる形)。
+           英語は EnglishWords のうち List が None でない語、日本語は
+           Readings のうちひらがなのみで最小コストが上限以下の読みを
+           ローマ字綴りに展開したもの。全読み (225万件) は常駐上限
+           (増分 16MB) に入らず、部分文字列が何にでも当たって特徴が
+           潰れるため、コストで切る。出典は meltype.dic の出典
+           (Mozc / Mozc-UT 等) に従う。
 出典とライセンスは docs/jaen/data-ledger.md の生成プールと同じ。
 """
 
@@ -16,6 +23,7 @@ import heapq
 import os
 import random
 import re
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -96,8 +104,103 @@ def _ambiguous_kana(pools, ambig):
             + ambig["homograph"] if word in kana_of]
 
 
+# meltype.dic のセクション番号 (SystemDictionary.Section の順)。
+_SEC_READING_BLOCKS, _SEC_READING_ALPHABET, _SEC_READINGS = 4, 5, 6
+_SEC_ENTRY_STARTS, _SEC_ENTRIES = 7, 8
+_SEC_ENGLISH_BLOCKS, _SEC_ENGLISH_ALPHABET, _SEC_ENGLISH_WORDS = 18, 19, 20
+_SEC_ENGLISH_ROWS, _SEC_ENGLISH = 21, 22
+# 読みの最小コスト上限。6000 は現行 full の日本語綴り数 (約39万) と
+# 同じ規模になる値で、常駐上限から逆算した。上げる場合は trie の
+# ノード数と常駐見積もりを測り直すこと。
+UPSTREAM_MAX_COST = 6000
+_HIRAGANA_RE = re.compile(r"[ぁ-ゖー]+\Z")
+
+
+def _dic_sections(data):
+    if data[:8] != b"MLTDIC08":
+        raise ValueError("not a Meltype dictionary (bad magic)")
+    sections = []
+    pos = 16
+    for _ in range(25):
+        offset, length = struct.unpack_from("<ii", data, pos)
+        pos += 8
+        sections.append((offset, length))
+    return sections
+
+
+def _sorted_words(data, sections, blocks_i, alphabet_i, words_i):
+    """SortedWords (front-coded) を全件復号する。"""
+    blocks_off, blocks_len = sections[blocks_i]
+    alphabet_off, alphabet_len = sections[alphabet_i]
+    words_off, words_len = sections[words_i]
+    blocks = struct.unpack_from("<%di" % (blocks_len // 4), data, blocks_off)
+    alphabet = data[alphabet_off:alphabet_off + alphabet_len].decode(
+        "utf-16-le")
+    body = data[words_off:words_off + words_len]
+    out = []
+    prev = b""
+    i = 0
+    for _ in range(blocks[-1]):
+        head = body[i]
+        shared, more = head >> 4, head & 15
+        i += 1
+        if more == 15:
+            more += body[i]
+            i += 1
+        word = prev[:shared] + body[i:i + more]
+        i += more
+        prev = word
+        out.append("".join(alphabet[byte] for byte in word))
+    return out
+
+
+def _upstream_lexicons(max_cost=UPSTREAM_MAX_COST):
+    path = os.environ.get("MELTYPE_DIC") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "..",
+        "native", "dictionary", "meltype.dic")
+    with open(path, "rb") as fh:
+        data = fh.read()
+    sections = _dic_sections(data)
+
+    english_words = _sorted_words(data, sections, _SEC_ENGLISH_BLOCKS,
+                                  _SEC_ENGLISH_ALPHABET, _SEC_ENGLISH_WORDS)
+    rows_off, rows_len = sections[_SEC_ENGLISH_ROWS]
+    row_of = struct.unpack_from("<%di" % (rows_len // 4), data, rows_off)
+    english_off = sections[_SEC_ENGLISH][0]
+    # RawEnglish は 27 バイト、List は 25 バイト目 (0=None)。
+    english = {word for word, row in zip(english_words, row_of)
+               if data[english_off + row * 27 + 25] != 0
+               and _WORD_RE.fullmatch(word)}
+
+    readings = _sorted_words(data, sections, _SEC_READING_BLOCKS,
+                             _SEC_READING_ALPHABET, _SEC_READINGS)
+    starts_off, _ = sections[_SEC_ENTRY_STARTS]
+    entries_off = sections[_SEC_ENTRIES][0]
+    count = len(readings)
+    block_count = (count >> 8) + 1
+    blocks = struct.unpack_from("<%di" % block_count, data, starts_off)
+    within = struct.unpack_from("<%dH" % (count + 1), data,
+                                starts_off + block_count * 4)
+    starts = [blocks[i >> 8] + within[i] for i in range(count + 1)]
+    japanese = set()
+    for i, reading in enumerate(readings):
+        if not _HIRAGANA_RE.fullmatch(reading):
+            continue
+        # RawEntry は 7 バイト、Cost は 2 バイト目の i16。
+        cheapest = min(
+            (struct.unpack_from("<h", data, entries_off + e * 7 + 2)[0]
+             for e in range(starts[i], starts[i + 1])),
+            default=None)
+        if cheapest is None or cheapest > max_cost:
+            continue
+        japanese.update(_spellings(reading))
+    return english, japanese
+
+
 def build_lexicons(scope="full"):
     """(英単語集合, 日本語ローマ字集合) を返す。"""
+    if scope == "upstream":
+        return _upstream_lexicons()
     if scope not in ("full", "train"):
         raise ValueError(f"unknown scope: {scope}")
     pools = load_pools()
