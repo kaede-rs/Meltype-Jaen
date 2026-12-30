@@ -210,6 +210,25 @@ class TCN(JaenBase):
         return self.head(x)
 
 
+class TCNWide(TCN):
+    """dilated TCN 7層 (dilation 1..64、カーネル3、チャネル160) + CRF。
+
+    容量上限 1M の範囲で広げた版。受容野 255 字。
+    """
+
+    def __init__(self, dict_feature_dim=0):
+        JaenBase.__init__(self, dict_feature_dim)
+        channels = 160
+        self.proj = nn.Linear(EMB, channels)
+        self.convs = nn.ModuleList(
+            nn.Conv1d(channels, channels, 3, padding=d, dilation=d)
+            for d in (1, 2, 4, 8, 16, 32, 64))
+        self.norms = nn.ModuleList(
+            nn.LayerNorm(channels) for _ in self.convs)
+        self.residual_dropout = nn.Dropout(0.1)
+        self.head = nn.Linear(channels, TAGS)
+
+
 class Transformer(JaenBase):
     """小型 Transformer d96・3層・4head・ff192 + CRF。"""
 
@@ -269,6 +288,7 @@ class CRFOnly(JaenBase):
 
 ARCHITECTURES = {
     "tcn": TCN,
+    "tcn-wide": TCNWide,
     "transformer": Transformer,
     "bigru": BiGRU,
     "crf": CRFOnly,

@@ -187,6 +187,8 @@ def main():
     parser.add_argument("--corpus", type=int, default=0,
                         help="実コーパスを混ぜる件数")
     parser.add_argument("--corpus-file", default="corpus.jsonl")
+    parser.add_argument("--arch", default="tcn",
+                        choices=sorted(ARCHITECTURES))
     parser.add_argument("--corpus-latin-repeat", type=int, default=1,
                         help="英字入り実文の複製倍率")
     args = parser.parse_args()
@@ -223,7 +225,7 @@ def main():
     select_name = "dev2" if "dev2" in eval_sets else "dev"
     select_rows = eval_sets[select_name]
     select_encoded = encode(select_rows, extractor)
-    model = ARCHITECTURES["tcn"](dict_feature_dim=FEATURE_DIM)
+    model = ARCHITECTURES[args.arch](dict_feature_dim=FEATURE_DIM)
     print("params", sum(p.numel() for p in model.parameters()), flush=True)
     epochs, batch_size, lr = args.epochs, 256, 1e-3
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr,
@@ -293,7 +295,7 @@ def main():
                             "epoch": epoch + 1,
                             "span_exact_match": result["span_exact_match"]}
                     torch.save(
-                        {"arch": "tcn", "seed": SEED, "epoch": epoch + 1,
+                        {"arch": args.arch, "seed": SEED, "epoch": epoch + 1,
                          "step": global_step, "best": best,
                          "dict_features": args.dict_features,
                          "state_dict": model.state_dict()},
@@ -318,7 +320,7 @@ def main():
         history.append(entry)
         print(json.dumps(entry, ensure_ascii=False, sort_keys=True),
               flush=True)
-        torch.save({"arch": "tcn", "seed": SEED, "epoch": epoch + 1,
+        torch.save({"arch": args.arch, "seed": SEED, "epoch": epoch + 1,
                     "dict_features": args.dict_features,
                     "state_dict": model.state_dict()},
                    os.path.join(HERE, "checkpoints", args.out + ".pt"))
