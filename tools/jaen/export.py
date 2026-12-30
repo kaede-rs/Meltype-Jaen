@@ -146,6 +146,10 @@ def main():
     checkpoint = torch.load(
         os.path.join(HERE, "checkpoints", args.arch + ".pt"),
         map_location="cpu", weights_only=True)
+    if checkpoint.get("dict_features", "none") != "none":
+        raise SystemExit(
+            "辞書マッチ特徴つきモデルの書き出しは未対応です "
+            "(推論側の特徴抽出設計が決まってから対応します)")
     model = ARCHITECTURES[args.arch]()
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()

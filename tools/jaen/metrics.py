@@ -71,6 +71,7 @@ def score(rows):
     # 正解境界が無い集合 (contrast は単一言語) では F1 は定義できない
     f1 = (2 * precision * recall / (precision + recall)
           if precision and recall else (0.0 if tp + fn else None))
+    span_exact_match = span_hit / span_total if span_total else None
     return {
         "n": len(rows),
         "scored": scored,
@@ -79,7 +80,10 @@ def score(rows):
         "boundary_precision": precision,
         "boundary_recall": recall,
         "boundary_tp": tp, "boundary_fp": fp, "boundary_fn": fn,
-        "span_reproduction": span_hit / span_total if span_total else None,
+        # 合格ラインの「区間完全一致」。旧レポートとの互換のため
+        # span_reproduction も同じ値を残す。
+        "span_exact_match": span_exact_match,
+        "span_reproduction": span_exact_match,
         "span_total": span_total,
         "sentence_exact": exact / scored if scored else None,
         "char_accuracy": char_hit / char_total if char_total else None,

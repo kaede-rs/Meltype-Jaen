@@ -8,6 +8,8 @@
 
 入力: 打鍵列 (ASCII 96 語彙、最大128字) + 前文脈特徴 (context_before から
 導く固定長特徴: 末尾種別・BeforeEnglish・直近英単語の有無) + 文字種別。
+任意で辞書マッチ特徴 (dict_features.py) も文字ごとに足せる。判定はモデルが
+行い、辞書は特徴の供給だけに使う (従来の格子探索は使わない)。
 前処理で確定する literal 位置は採点でマスクする (metrics.py)。
 """
 
@@ -137,40 +139,53 @@ class CRF(nn.Module):
 
 
 class JaenBase(nn.Module):
-    def __init__(self):
+    def __init__(self, dict_feature_dim=0):
         super().__init__()
+        self.dict_feature_dim = dict_feature_dim
         self.embedding = nn.Embedding(VOCAB, EMB, padding_idx=0)
         self.kind_embedding = nn.Embedding(CHAR_KINDS, EMB)
         self.context_embedding = nn.Embedding(CONTEXT_KINDS, EMB)
         self.flag_embedding = nn.Embedding(2, EMB)  # BeforeEnglish / 直近英単語
+        self.dict_proj = (nn.Linear(dict_feature_dim, EMB)
+                          if dict_feature_dim else None)
         self.dropout = nn.Dropout(0.1)
         self.crf = CRF()
 
-    def embed(self, ids, kinds, context, flags):
-        x = self.dropout(self.embedding(ids) + self.kind_embedding(kinds))
+    def embed(self, ids, kinds, context, flags, dict_features=None):
+        x = self.embedding(ids) + self.kind_embedding(kinds)
+        if self.dict_proj is not None:
+            if dict_features is None:
+                raise ValueError("dict_features が必要です")
+            x = x + self.dict_proj(dict_features)
+        x = self.dropout(x)
         ctx = self.context_embedding(context)
         ctx = ctx + self.flag_embedding.weight[0] * flags[:, 0:1]
         ctx = ctx + self.flag_embedding.weight[1] * flags[:, 1:2]
         return x + ctx[:, None, :]
 
-    def emissions(self, ids, kinds, context, flags, mask):
+    def emissions(self, ids, kinds, context, flags, mask,
+                  dict_features=None):
         raise NotImplementedError
 
-    def loss(self, ids, kinds, context, flags, gold, mask):
-        emit = self.emissions(ids, kinds, context, flags, mask)
+    def loss(self, ids, kinds, context, flags, gold, mask,
+             dict_features=None):
+        emit = self.emissions(ids, kinds, context, flags, mask,
+                              dict_features)
         return -self.crf.log_likelihood(emit, gold, mask)
 
     @torch.no_grad()
-    def predict(self, ids, kinds, context, flags, mask):
-        emit = self.emissions(ids, kinds, context, flags, mask)
+    def predict(self, ids, kinds, context, flags, mask,
+                dict_features=None):
+        emit = self.emissions(ids, kinds, context, flags, mask,
+                              dict_features)
         return self.crf.decode(emit, mask)
 
 
 class TCN(JaenBase):
     """dilated TCN 6層 (dilation 1..32、カーネル3、チャネル96) + CRF。"""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, dict_feature_dim=0):
+        super().__init__(dict_feature_dim)
         self.proj = nn.Linear(EMB, CHANNELS)
         self.convs = nn.ModuleList(
             nn.Conv1d(CHANNELS, CHANNELS, 3, padding=d, dilation=d)
@@ -180,20 +195,26 @@ class TCN(JaenBase):
         self.residual_dropout = nn.Dropout(0.1)
         self.head = nn.Linear(CHANNELS, TAGS)
 
-    def emissions(self, ids, kinds, context, flags, mask):
-        x = self.proj(self.embed(ids, kinds, context, flags))
+    def emissions(self, ids, kinds, context, flags, mask,
+                  dict_features=None):
+        x = self.proj(self.embed(ids, kinds, context, flags,
+                                 dict_features))
+        # pad 位置を毎層ゼロに保つ。残すとバッチ内の最長系列に依存して
+        # 同じ入力の判定が変わる (単体推論とバッチ推論で結果がずれる)。
+        keep = mask[:, :, None].to(x.dtype)
+        x = x * keep
         for conv, norm in zip(self.convs, self.norms):
             y = conv(x.transpose(1, 2)).transpose(1, 2)
-            x = x + self.residual_dropout(
-                torch.nn.functional.gelu(norm(y)))
+            x = (x + self.residual_dropout(
+                torch.nn.functional.gelu(norm(y)))) * keep
         return self.head(x)
 
 
 class Transformer(JaenBase):
     """小型 Transformer d96・3層・4head・ff192 + CRF。"""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, dict_feature_dim=0):
+        super().__init__(dict_feature_dim)
         self.proj = nn.Linear(EMB, CHANNELS)
         self.pos = nn.Embedding(MAX_LEN, CHANNELS)
         layer = nn.TransformerEncoderLayer(
@@ -203,8 +224,10 @@ class Transformer(JaenBase):
             layer, 3, enable_nested_tensor=False)
         self.head = nn.Linear(CHANNELS, TAGS)
 
-    def emissions(self, ids, kinds, context, flags, mask):
-        x = self.proj(self.embed(ids, kinds, context, flags))
+    def emissions(self, ids, kinds, context, flags, mask,
+                  dict_features=None):
+        x = self.proj(self.embed(ids, kinds, context, flags,
+                                 dict_features))
         x = x + self.pos.weight[:ids.size(1)][None]
         x = self.encoder(x, src_key_padding_mask=~mask)
         return self.head(x)
@@ -213,14 +236,15 @@ class Transformer(JaenBase):
 class BiGRU(JaenBase):
     """BiGRU hidden96 双方向 + CRF。"""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, dict_feature_dim=0):
+        super().__init__(dict_feature_dim)
         self.gru = nn.GRU(EMB, CHANNELS, batch_first=True,
                           bidirectional=True)
         self.head = nn.Linear(CHANNELS * 2, TAGS)
 
-    def emissions(self, ids, kinds, context, flags, mask):
-        x = self.embed(ids, kinds, context, flags)
+    def emissions(self, ids, kinds, context, flags, mask,
+                  dict_features=None):
+        x = self.embed(ids, kinds, context, flags, dict_features)
         lengths = mask.sum(1).cpu()
         packed = nn.utils.rnn.pack_padded_sequence(
             x, lengths, batch_first=True, enforce_sorted=False)
@@ -233,12 +257,14 @@ class BiGRU(JaenBase):
 class CRFOnly(JaenBase):
     """文脈なし線形 emission + CRF (文字と前文脈特徴だけ)。"""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, dict_feature_dim=0):
+        super().__init__(dict_feature_dim)
         self.head = nn.Linear(EMB, TAGS)
 
-    def emissions(self, ids, kinds, context, flags, mask):
-        return self.head(self.embed(ids, kinds, context, flags))
+    def emissions(self, ids, kinds, context, flags, mask,
+                  dict_features=None):
+        return self.head(self.embed(ids, kinds, context, flags,
+                                    dict_features))
 
 
 ARCHITECTURES = {

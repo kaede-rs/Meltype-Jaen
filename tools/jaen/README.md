@@ -184,3 +184,30 @@ seed は既定 20261229。`--augment` は疑似単語（文字2-gramマルコフ
 出力は `tools/jaen/checkpoints/<arch>.pt` と `<arch>-report.json`（gitignore）、
 評価レポートは `docs/jaen/phase3-evaluation.md`、書き出しは `tools/jaen/model/`。
 結果と合格ライン照合は `docs/jaen/ledger.md` の Phase 3 結果を参照。
+
+主指標の呼び方は合格ラインに揃えて「区間完全一致」（正解区間が開始・終了・
+言語までそのまま再現された割合、`metrics.py` の `span_exact_match`。旧名
+`span_reproduction` も同じ値で残す）。
+
+## 精度診断（Phase 3、2026-12-30）
+
+```bash
+tools/jaen/.venv/bin/python tools/jaen/diagnose.py overfit
+tools/jaen/.venv/bin/python tools/jaen/diagnose.py known
+tools/jaen/.venv/bin/python tools/jaen/diagnose.py evaluate \
+  --checkpoint tools/jaen/checkpoints/tcn.pt
+tools/jaen/.venv/bin/python tools/jaen/train.py --arch tcn --epochs 4 \
+  --lr 1e-3 --augment 40000 --dict-features full --out-prefix tcn-dict-full
+tools/jaen/.venv/bin/python tools/jaen/test_model.py
+tools/jaen/.venv/bin/python tools/jaen/test_dict_features.py
+```
+
+- `diagnose.py overfit`: train 1,000文への過学習で実装・容量の健全性を見る。
+- `diagnose.py known`: 既知語だけの未知文（heldout文型版・train文型版、
+  各12,000文）を `data/known_vocab_*.jsonl` に作る（gitignore）。
+- `--dict-features full|train`: 辞書マッチ特徴（各文字が英単語・日本語の語の
+  先頭/中/末尾かと最長マッチ長、`dict_features.py`）を足して学習する。
+  full は全語彙辞書、train は train 分割の語彙だけ。判定は jaen が行い、
+  従来の格子探索は使わない。特徴つきモデルの書き出しは未対応
+  （推論側の特徴抽出設計が決まってから）。
+- 結果と読み取りは `docs/jaen/phase3-diagnosis.md`。

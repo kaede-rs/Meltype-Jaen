@@ -25,6 +25,7 @@ import torch
 from torch import nn
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dict_features import FEATURE_DIM, DictFeatures  # noqa: E402
 from metrics import contrast_score, score  # noqa: E402
 from model import (ARCHITECTURES, char_id, char_kind, context_flags,  # noqa: E402
                    context_kind, gold_tags, tags_to_labels)
@@ -38,17 +39,20 @@ def load(name):
             if line.strip()]
 
 
-def encode(rows):
+def encode(rows, dict_features=None):
     encoded = []
     for row in rows:
         keys = row["keys"][:128]
-        encoded.append({
+        item = {
             "ids": [char_id(c) for c in keys],
             "kinds": [char_kind(c) for c in keys],
             "context": context_kind(row.get("context_before", "")),
             "flags": context_flags(row.get("context_before", "")),
             "gold": gold_tags(row["labels"][:128]),
-        })
+        }
+        if dict_features is not None:
+            item["dict_features"] = dict_features.encode(keys)
+        encoded.append(item)
     return encoded
 
 
@@ -140,7 +144,13 @@ def batch(encoded, indices):
         mask[i, :n] = True
     context = torch.tensor([r["context"] for r in rows])
     flags = torch.tensor([r["flags"] for r in rows], dtype=torch.float32)
-    return ids, kinds, context, flags, gold, mask
+    dict_features = None
+    if rows and "dict_features" in rows[0]:
+        dict_features = torch.zeros(len(rows), length, FEATURE_DIM)
+        for i, row in enumerate(rows):
+            values = row["dict_features"]
+            dict_features[i, :len(values)] = torch.tensor(values)
+    return ids, kinds, context, flags, gold, mask, dict_features
 
 
 @torch.no_grad()
@@ -149,8 +159,10 @@ def predict(model, rows, encoded, batch_size=512):
     preds = []
     for start in range(0, len(rows), batch_size):
         indices = list(range(start, min(start + batch_size, len(rows))))
-        ids, kinds, context, flags, _gold, mask = batch(encoded, indices)
-        paths = model.predict(ids, kinds, context, flags, mask)
+        ids, kinds, context, flags, _gold, mask, dict_features = batch(
+            encoded, indices)
+        paths = model.predict(ids, kinds, context, flags, mask,
+                              dict_features)
         preds.extend(tags_to_labels(path) for path in paths)
     return preds
 
@@ -200,12 +212,14 @@ def cpu_speed(model, lengths=(16, 32, 64, 128), warmup=20, reps=200):
         context = torch.tensor([2])
         flags = torch.zeros(1, 2)
         mask = torch.ones(1, length, dtype=torch.bool)
+        dict_features = (torch.zeros(1, length, model.dict_feature_dim)
+                         if model.dict_feature_dim else None)
         for _ in range(warmup):
-            model.predict(ids, kinds, context, flags, mask)
+            model.predict(ids, kinds, context, flags, mask, dict_features)
         times = []
         for _ in range(reps):
             started = time.perf_counter()
-            model.predict(ids, kinds, context, flags, mask)
+            model.predict(ids, kinds, context, flags, mask, dict_features)
             times.append((time.perf_counter() - started) * 1000)
         times.sort()
         out[str(length)] = {
@@ -230,16 +244,25 @@ def main():
                         help="epoch ごとに足す疑似単語 augmentation の件数")
     parser.add_argument("--init", default="",
                         help="初期重みにする checkpoint パス (継続学習)")
+    parser.add_argument("--dict-features", choices=("none", "train", "full"),
+                        default="none",
+                        help="辞書マッチ特徴の範囲 (full=全語彙辞書)")
+    parser.add_argument("--out-prefix", default="",
+                        help="checkpoint/report 名の接頭辞 (既定は arch)")
     args = parser.parse_args()
 
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     train_rows, heldout, contrast = load("train"), load("heldout"), \
         load("contrast")
-    train_enc = encode(train_rows)
-    heldout_enc, contrast_enc = encode(heldout), encode(contrast)
+    extractor = (DictFeatures(args.dict_features)
+                 if args.dict_features != "none" else None)
+    train_enc = encode(train_rows, extractor)
+    heldout_enc = encode(heldout, extractor)
+    contrast_enc = encode(contrast, extractor)
 
-    model = ARCHITECTURES[args.arch]()
+    model = ARCHITECTURES[args.arch](
+        dict_feature_dim=FEATURE_DIM if extractor else 0)
     if args.init:
         checkpoint = torch.load(args.init, map_location="cpu",
                                 weights_only=True)
@@ -273,7 +296,7 @@ def main():
             aug_rows = [augment_row(train_rows[py_rng.choice(hard)], py_rng,
                                     *augmenters)
                         for _ in range(args.augment)]
-            encoded = train_enc + encode(aug_rows)
+            encoded = train_enc + encode(aug_rows, extractor)
             indices += list(range(len(train_enc), len(encoded)))
         indices.sort(key=lambda i: len(encoded[i]["ids"]))
         # 固定バッチ256 (大バッチは更新回数が減って境界精度が落ちた)
@@ -295,8 +318,10 @@ def main():
         total_loss = steps = 0
         for chunk_index in order:
             indices = chunks[chunk_index]
-            ids, kinds, context, flags, gold, mask = batch(encoded, indices)
-            loss = model.loss(ids, kinds, context, flags, gold, mask)
+            ids, kinds, context, flags, gold, mask, dict_features = batch(
+                encoded, indices)
+            loss = model.loss(ids, kinds, context, flags, gold, mask,
+                              dict_features)
             optimizer.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -309,8 +334,8 @@ def main():
             "epoch": epoch + 1,
             "loss": round(total_loss / steps, 4),
             "heldout_boundary_f1": round(result["heldout"]["boundary_f1"], 4),
-            "heldout_span_reproduction": round(
-                result["heldout"]["span_reproduction"], 4),
+            "heldout_span_exact_match": round(
+                result["heldout"]["span_exact_match"], 4),
             "contrast_pair_accuracy": round(
                 result["contrast_target"]["pair_accuracy"], 4),
             "elapsed_seconds": round(time.time() - started, 1),
@@ -318,9 +343,12 @@ def main():
         history.append(entry)
         print(json.dumps(entry), flush=True)
         os.makedirs(os.path.join(HERE, "checkpoints"), exist_ok=True)
-        torch.save({"arch": args.arch, "seed": args.seed, "epoch": epoch + 1,
+        torch.save({"arch": args.arch, "seed": args.seed,
+                    "epoch": epoch + 1,
+                    "dict_features": args.dict_features,
                     "state_dict": model.state_dict()},
-                   os.path.join(HERE, "checkpoints", args.arch + ".pt"))
+                   os.path.join(HERE, "checkpoints",
+                                (args.out_prefix or args.arch) + ".pt"))
     train_seconds = round(time.time() - started, 1)
 
     fp32 = evaluate(model, heldout, contrast, heldout_enc, contrast_enc)
@@ -329,8 +357,10 @@ def main():
     speed = cpu_speed(model)
 
     os.makedirs(os.path.join(HERE, "checkpoints"), exist_ok=True)
-    checkpoint = os.path.join(HERE, "checkpoints", args.arch + ".pt")
+    checkpoint = os.path.join(
+        HERE, "checkpoints", (args.out_prefix or args.arch) + ".pt")
     torch.save({"arch": args.arch, "seed": args.seed,
+                "dict_features": args.dict_features,
                 "state_dict": model.state_dict()}, checkpoint)
 
     def rounded(obj):
@@ -346,6 +376,7 @@ def main():
         "epochs": args.epochs,
         "batch_size": args.batch_size,
         "lr": args.lr,
+        "dict_features": args.dict_features,
         "params": params,
         "train_seconds": train_seconds,
         "history": history,
@@ -357,15 +388,16 @@ def main():
                 "boundary_f1": round(
                     fp32["heldout"]["boundary_f1"]
                     - int8["heldout"]["boundary_f1"], 4),
-                "span_reproduction": round(
-                    fp32["heldout"]["span_reproduction"]
-                    - int8["heldout"]["span_reproduction"], 4),
+                "span_exact_match": round(
+                    fp32["heldout"]["span_exact_match"]
+                    - int8["heldout"]["span_exact_match"], 4),
             },
         },
         "cpu_speed_batch1": speed,
         "checkpoint": os.path.relpath(checkpoint, HERE),
     }
-    path = os.path.join(HERE, "checkpoints", args.arch + "-report.json")
+    path = os.path.join(HERE, "checkpoints",
+                        (args.out_prefix or args.arch) + "-report.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2, sort_keys=True)
         fh.write("\n")
