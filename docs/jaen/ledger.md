@@ -127,3 +127,12 @@ Transformer は VM（1.5コア相当）で1 epochが約15分を超え、比較�
 重みの扱い: `tools/jaen/model/jaen-int8.bin` と `jaen.onnx` とライセンスREADMEを repo に置く（GPL-3.0-or-later、data-ledger 参照同梱）。チェックポイント（.pt）は gitignore で repo 外。学習コード・設定・seed・再現手順は `tools/jaen/README.md`。
 
 スパイク: `tools/jaen/spike/` ハーネスと実機用 zip（`~/workspace/your_files/jaen-spike.zip`、自己完結publish同梱）を用意。VMで測れた範囲は ORT CPU のダミーTCN実行と配布増分実サイズ（onnxruntime.dll 17,328,152 + DirectML.dll 18,527,776 + providers_shared 22,040 = 約35.9MB）。DirectML GPU の初期化・遅延・常駐・演算子配置は実機待ち（未検証）。
+
+## Phase 3 独立採点結果（2026-12-30）
+
+- 独立採点: **71/100 不合格**（完了24/検証19/品質15/競合・ライセンス13、重大2件）。
+- 重大1: 合成の合格条件（境界F1≥0.98・区間再現≥0.95・jaen≥本家）未達。律速の切り分け材料を添えてユーザー諮問する。
+- 重大2: Transformer比較未完のまま最終構造をTCN維持と決定。GPU実測（スパイク実機）が前提のため、最終決定は実機結果と合わせて確定する。
+- 軽微指摘への対応: READMEの本家基準値節を全件再測定値に更新、語彙数記載を実測に修正、int8がfake-quant評価である旨とcontrast再測の揺れを評価レポートに注記。CPU速度p95とTCN report JSONはVMスロットルでp95が歪むため未整備（p50のみ記録）。
+- 採点役の再測で再生成ハッシュ・混入0・jaen全件指標・本家全件指標が台帳記載と一致することを確認済み。
+- 精度未達は修正で解消できる範囲を超えるため、再採点はせずユーザー判断を仰ぐ（容量・データ・学習量を上げるか、目標・分割条件を見直すか、実データ評価を先に取るか）。
