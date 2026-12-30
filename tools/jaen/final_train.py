@@ -9,6 +9,7 @@
 epoch 数は固定で、凍結セットによるモデル選択はしない。
 """
 
+import argparse
 import hashlib
 import json
 import os
@@ -37,7 +38,12 @@ SEED = 20261230
 _FORBIDDEN = ("って", "みたいな", "くらい", "のほうが", "さえあれば",
               "なんて", "こそ", "むけの", "いりの", "だけが", "として",
               "ほど", "みたら", "belongs", "keep the", "after the",
-              "because the", "without the", "before you")
+              "because the", "without the", "before you",
+              # dev セットの言い回しも学習側で使わない
+              "ばかり", "までに", "について", "にとって", "による",
+              "にたいして", "をつうじて", "にかんして", "のもとで",
+              "をめぐって", "にくわえて", "although", "unless",
+              "whenever", "wherever")
 
 
 def _phrase_templates():
@@ -118,12 +124,12 @@ def _phrase_templates():
     return T
 
 
-def build_rows():
+def build_rows(base_count=120000, phrase_count=140000, contrast_pairs=20000):
     pools, ambig = _full_pools()
     contamination = ContaminationIndex([s for _n, s in extract_eval()])
     frozen_norm = frozen_keys()
     seen = {r["keys"] for name in ("train", "heldout", "contrast",
-                                   "frozen", "frozen_contrast",
+                                   "frozen", "frozen_contrast", "dev", "dev_contrast",
                                    "known_vocab_heldout_template",
                                    "known_vocab_train_template")
             for r in _load_named(name)}
@@ -141,19 +147,19 @@ def build_rows():
 
     base_templates = gen._train_templates()
     base, rej_c, rej_d = gen.generate_split(
-        "final-base", 120000, random.Random(f"{SEED}:base"), pools, ambig,
+        "final-base", base_count, random.Random(f"{SEED}:base"), pools, ambig,
         base_templates, gen._template_weights(base_templates),
         contamination, seen)
     print("base", len(base), "rejected", rej_c, rej_d, flush=True)
 
     phrase_templates = _phrase_templates()
     phrase, rej_c, rej_d = gen.generate_split(
-        "final-phrase", 140000, random.Random(f"{SEED}:phrase"), pools,
+        "final-phrase", phrase_count, random.Random(f"{SEED}:phrase"), pools,
         ambig, phrase_templates,
         [1.0] * len(phrase_templates), contamination, seen)
     print("phrase", len(phrase), "rejected", rej_c, rej_d, flush=True)
 
-    contrast = make_training_pairs(20000, seed=f"{SEED}:contrast")
+    contrast = make_training_pairs(contrast_pairs, seed=f"{SEED}:contrast")
     print("contrast pairs", len(contrast) // 2, flush=True)
 
     rows = checked(base) + checked(phrase) + contrast
@@ -165,16 +171,23 @@ def build_rows():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", type=int, default=120000)
+    parser.add_argument("--phrase", type=int, default=140000)
+    parser.add_argument("--contrast-pairs", type=int, default=20000)
+    parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--out", default="tcn-final")
+    args = parser.parse_args()
     torch.set_num_threads(4)
     torch.manual_seed(SEED)
-    rows, digest = build_rows()
+    rows, digest = build_rows(args.base, args.phrase, args.contrast_pairs)
     extractor = DictFeatures("full")
     encoded = encode(rows, extractor)
     eval_sets = {name: _load_named(name) for name in
-                 ("frozen", "frozen_contrast", "contrast", "heldout")}
+                 ("frozen", "frozen_contrast", "dev", "dev_contrast", "contrast", "heldout")}
     model = ARCHITECTURES["tcn"](dict_feature_dim=FEATURE_DIM)
     print("params", sum(p.numel() for p in model.parameters()), flush=True)
-    epochs, batch_size, lr = 3, 256, 1e-3
+    epochs, batch_size, lr = args.epochs, 256, 1e-3
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr,
                                   weight_decay=0.01)
     steps_per_epoch = (len(rows) + batch_size - 1) // batch_size
@@ -224,12 +237,12 @@ def main():
         torch.save({"arch": "tcn", "seed": SEED, "epoch": epoch + 1,
                     "dict_features": "full",
                     "state_dict": model.state_dict()},
-                   os.path.join(HERE, "checkpoints", "tcn-final.pt"))
-    report = {"recipe": "full-vocab base120k + phrase140k + contrast20k pairs",
+                   os.path.join(HERE, "checkpoints", args.out + ".pt"))
+    report = {"recipe": f"full-vocab base{args.base} + phrase{args.phrase} + contrast{args.contrast_pairs} pairs",
               "rows": len(rows), "keys_sha256": digest, "epochs": epochs,
               "lr": lr, "history": history,
               "train_seconds": round(time.time() - started, 1)}
-    with open(os.path.join(HERE, "checkpoints", "tcn-final-report.json"),
+    with open(os.path.join(HERE, "checkpoints", args.out + "-report.json"),
               "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2, sort_keys=True)
         fh.write("\n")

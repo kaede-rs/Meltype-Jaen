@@ -994,7 +994,7 @@ def main():
     contamination = ContaminationIndex([s for _n, s in extract_eval()])
     # 合否用凍結セットの打鍵列は学習側に生成しない (完全一致除外)。
     seen = set()
-    for _name in ("frozen", "frozen_contrast"):
+    for _name in ("frozen", "frozen_contrast", "dev", "dev_contrast"):
         _path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "data", _name + ".jsonl")
         if os.path.isfile(_path):

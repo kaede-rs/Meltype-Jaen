@@ -1,0 +1,50 @@
+{
+  "dev": {
+    "count": 8000,
+    "rejected_contamination": 192,
+    "rejected_duplicate": 2,
+    "sha256": "7ec54f1a2a64c6d433ade2ee5891cd0e69cd87bf6affe4602c0cb3e9f2f9bf1a",
+    "template_kinds": {
+      "amb": 1028,
+      "en": 1100,
+      "ja": 1300,
+      "mix": 4572
+    },
+    "templates": [
+      "dv-amb-01",
+      "dv-amb-02",
+      "dv-amb-03",
+      "dv-amb-04",
+      "dv-en-01",
+      "dv-en-02",
+      "dv-en-03",
+      "dv-en-04",
+      "dv-ja-01",
+      "dv-ja-02",
+      "dv-ja-03",
+      "dv-ja-04",
+      "dv-mix-01",
+      "dv-mix-02",
+      "dv-mix-03",
+      "dv-mix-04",
+      "dv-mix-05",
+      "dv-mix-06",
+      "dv-mix-07",
+      "dv-mix-08",
+      "dv-mix-09",
+      "dv-mix-10"
+    ]
+  },
+  "dev_contrast": {
+    "count": 3000,
+    "pairs": 1500,
+    "rejected_contamination": 34,
+    "rejected_duplicate": 254,
+    "sha256": "e2c4f5dc87eea5091d2e2dcc8a8f93acb9ff03cbe1e97b1e475309d3a0a20f3e",
+    "target_kind": {
+      "homograph": 932,
+      "romanized": 998,
+      "short": 1070
+    }
+  }
+}

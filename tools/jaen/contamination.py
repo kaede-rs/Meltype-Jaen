@@ -132,14 +132,14 @@ def extract_eval():
 
 
 def frozen_keys():
-    """合否用凍結セットの打鍵列 (正規化形)。完全一致だけを混入とする。
+    """合否用凍結セットと調整用 dev セットの打鍵列 (正規化形)。完全一致だけを混入とする。
 
     凍結セットは17,000文と大きく、部分文字列チェックだと汎用断片で
     大量に誤検出する。フレーズの除外は文型分離 (frozen.py の文型を
     学習生成器に入れない) で担保し、ここでは打鍵列の完全一致を守る。
     """
     out = set()
-    for name in ("frozen", "frozen_contrast"):
+    for name in ("frozen", "frozen_contrast", "dev", "dev_contrast"):
         path = os.path.join(DATA_DIR, name + ".jsonl")
         if os.path.isfile(path):
             for raw in open(path, encoding="utf-8"):
