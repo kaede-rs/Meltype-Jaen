@@ -198,7 +198,13 @@ def main():
         corpus_rows = [json.loads(line) for line in
                        open(corpus_path, encoding="utf-8") if line.strip()]
         random.Random(SEED).shuffle(corpus_rows)
-        rows = rows + corpus_rows[:args.corpus]
+        picked = corpus_rows[:args.corpus]
+        rows = rows + picked
+        if args.corpus_latin_repeat > 1:
+            latin = [r for r in picked if "E" in r["labels"]]
+            rows = rows + latin * (args.corpus_latin_repeat - 1)
+            print(f"latin repeat x{args.corpus_latin_repeat}: "
+                  f"+{len(latin) * (args.corpus_latin_repeat - 1)}")
         random.Random(SEED + 1).shuffle(rows)
         digest = hashlib.sha256(
             "\n".join(r["keys"] for r in rows).encode()).hexdigest()
