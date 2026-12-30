@@ -12,6 +12,7 @@
 """
 
 import argparse
+from array import array
 import copy
 import json
 import os
@@ -40,18 +41,22 @@ def load(name):
 
 
 def encode(rows, dict_features=None):
+    # 38万件規模でもメモリに収まるよう、数値列は bytes / array('f') で持つ
+    # (list[float] のままだと辞書特徴だけで数GBになり OOM した)。
     encoded = []
     for row in rows:
         keys = row["keys"][:128]
         item = {
-            "ids": [char_id(c) for c in keys],
-            "kinds": [char_kind(c) for c in keys],
+            "ids": bytes(char_id(c) for c in keys),
+            "kinds": bytes(char_kind(c) for c in keys),
             "context": context_kind(row.get("context_before", "")),
             "flags": context_flags(row.get("context_before", "")),
-            "gold": gold_tags(row["labels"][:128]),
+            "gold": bytes(gold_tags(row["labels"][:128])),
         }
         if dict_features is not None:
-            item["dict_features"] = dict_features.encode(keys)
+            item["dict_features"] = array(
+                "f", (value for values in dict_features.encode(keys)
+                      for value in values))
         encoded.append(item)
     return encoded
 
@@ -138,9 +143,9 @@ def batch(encoded, indices):
     mask = torch.zeros(len(rows), length, dtype=torch.bool)
     for i, row in enumerate(rows):
         n = len(row["ids"])
-        ids[i, :n] = torch.tensor(row["ids"])
-        kinds[i, :n] = torch.tensor(row["kinds"])
-        gold[i, :n] = torch.tensor(row["gold"])
+        ids[i, :n] = torch.tensor(list(row["ids"]))
+        kinds[i, :n] = torch.tensor(list(row["kinds"]))
+        gold[i, :n] = torch.tensor(list(row["gold"]))
         mask[i, :n] = True
     context = torch.tensor([r["context"] for r in rows])
     flags = torch.tensor([r["flags"] for r in rows], dtype=torch.float32)
@@ -149,7 +154,8 @@ def batch(encoded, indices):
         dict_features = torch.zeros(len(rows), length, FEATURE_DIM)
         for i, row in enumerate(rows):
             values = row["dict_features"]
-            dict_features[i, :len(values)] = torch.tensor(values)
+            dict_features[i, :len(values) // FEATURE_DIM] = \
+                torch.tensor(values).view(-1, FEATURE_DIM)
     return ids, kinds, context, flags, gold, mask, dict_features
 
 

@@ -176,30 +176,52 @@ def main():
     parser.add_argument("--phrase", type=int, default=140000)
     parser.add_argument("--contrast-pairs", type=int, default=20000)
     parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--dict-features", choices=("full", "upstream"),
+                        default="full")
     parser.add_argument("--out", default="tcn-final")
+    parser.add_argument("--resume", action="store_true",
+                        help="epoch ごとの学習状態から再開する")
     args = parser.parse_args()
-    torch.set_num_threads(4)
+    torch.set_num_threads(int(os.environ.get("JAEN_THREADS", "4")))
     torch.manual_seed(SEED)
     rows, digest = build_rows(args.base, args.phrase, args.contrast_pairs)
-    extractor = DictFeatures("full")
+    extractor = DictFeatures(args.dict_features)
     encoded = encode(rows, extractor)
+    row_count = len(rows)
+    del rows
+    # 調整は dev で選び、frozen は最終判定だけに使う (epoch ごとに測らない)。
     eval_sets = {name: _load_named(name) for name in
-                 ("frozen", "frozen_contrast", "dev", "dev_contrast", "contrast", "heldout")}
+                 ("dev", "dev_contrast", "contrast", "heldout")}
     model = ARCHITECTURES["tcn"](dict_feature_dim=FEATURE_DIM)
     print("params", sum(p.numel() for p in model.parameters()), flush=True)
     epochs, batch_size, lr = args.epochs, 256, 1e-3
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr,
                                   weight_decay=0.01)
-    steps_per_epoch = (len(rows) + batch_size - 1) // batch_size
+    steps_per_epoch = (row_count + batch_size - 1) // batch_size
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
         optimizer, max_lr=lr, total_steps=steps_per_epoch * epochs,
         pct_start=0.05)
     generator = torch.Generator().manual_seed(SEED)
     history = []
     started = time.time()
-    for epoch in range(epochs):
+    start_epoch = 0
+    state_path = os.path.join(HERE, "checkpoints", args.out + "-state.pt")
+    if args.resume and os.path.exists(state_path):
+        state = torch.load(state_path, weights_only=False)
+        assert state["keys_sha256"] == digest, "resume: data mismatch"
+        assert state["args"] == vars(args) | {"resume": True}, \
+            "resume: args mismatch"
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        generator.set_state(state["generator"])
+        history = state["history"]
+        start_epoch = state["epoch"]
+        started -= state["elapsed_seconds"]
+        print("resumed after epoch", start_epoch, flush=True)
+    for epoch in range(start_epoch, epochs):
         model.train()
-        indices = list(range(len(rows)))
+        indices = list(range(row_count))
         indices.sort(key=lambda i: len(encoded[i]["ids"]))
         chunks = [indices[i:i + batch_size]
                   for i in range(0, len(indices), batch_size)]
@@ -235,11 +257,23 @@ def main():
         print(json.dumps(entry, ensure_ascii=False, sort_keys=True),
               flush=True)
         torch.save({"arch": "tcn", "seed": SEED, "epoch": epoch + 1,
-                    "dict_features": "full",
+                    "dict_features": args.dict_features,
                     "state_dict": model.state_dict()},
                    os.path.join(HERE, "checkpoints", args.out + ".pt"))
+        # ランタイム再起動で落ちても epoch 境界から正確に再開できるよう、
+        # optimizer / scheduler / 乱数状態まで保存する。
+        torch.save({"args": vars(args) | {"resume": True},
+                    "keys_sha256": digest, "epoch": epoch + 1,
+                    "model": model.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                    "generator": generator.get_state(),
+                    "history": history,
+                    "elapsed_seconds": time.time() - started},
+                   state_path)
     report = {"recipe": f"full-vocab base{args.base} + phrase{args.phrase} + contrast{args.contrast_pairs} pairs",
-              "rows": len(rows), "keys_sha256": digest, "epochs": epochs,
+              "dict_features": args.dict_features,
+              "rows": row_count, "keys_sha256": digest, "epochs": epochs,
               "lr": lr, "history": history,
               "train_seconds": round(time.time() - started, 1)}
     with open(os.path.join(HERE, "checkpoints", args.out + "-report.json"),
