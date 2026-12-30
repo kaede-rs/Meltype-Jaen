@@ -992,7 +992,15 @@ def main():
     split = split_pools(pools)
 
     contamination = ContaminationIndex([s for _n, s in extract_eval()])
+    # 合否用凍結セットの打鍵列は学習側に生成しない (完全一致除外)。
     seen = set()
+    for _name in ("frozen", "frozen_contrast"):
+        _path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "data", _name + ".jsonl")
+        if os.path.isfile(_path):
+            for _line in open(_path, encoding="utf-8"):
+                if _line.strip():
+                    seen.add(json.loads(_line)["keys"])
     os.makedirs(args.out, exist_ok=True)
 
     plan = [

@@ -20,6 +20,7 @@
   "generated_total": 217000,
   "hit_examples": [],
   "hits_exact_unique": 0,
+  "hits_frozen_exact_unique": 0,
   "hits_generated_in_eval_reverse_count": 0,
   "hits_per_example": 0,
   "normalization": "lowercase, strip non [a-z0-9]",

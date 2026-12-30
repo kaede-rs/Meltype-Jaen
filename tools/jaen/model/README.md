@@ -1,9 +1,9 @@
-# jaen モデル (Phase 3)
+# jaen モデル
 
-- 構造: tcn、params 181308、seed 20261229
-- `jaen-int8.bin` (225354 バイト): CPU 自前推論用 int8 重み
-- `jaen.onnx` (728303 バイト): GPU 経路 (ORT DirectML、opset 20) 用
-- CRF 遷移は int8 ファイル内の fp32 として含む。Viterbi は CPU 側で解く
+pad バグ修正前 (2026-12-30 以前) の重みと数値は無効。`jaen-int8.bin` と
+`jaen.onnx` は削除済みで、修正後のモデルで取り直してから置く。
+修正前の checkpoint は `tools/jaen/checkpoints/invalid-pre-pad-fix/`
+(gitignore) に退避してあるが、評価・配布には使わない。
 
 ## ライセンス
 

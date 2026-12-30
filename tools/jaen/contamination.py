@@ -131,6 +131,23 @@ def extract_eval():
     return out
 
 
+def frozen_keys():
+    """合否用凍結セットの打鍵列 (正規化形)。完全一致だけを混入とする。
+
+    凍結セットは17,000文と大きく、部分文字列チェックだと汎用断片で
+    大量に誤検出する。フレーズの除外は文型分離 (frozen.py の文型を
+    学習生成器に入れない) で担保し、ここでは打鍵列の完全一致を守る。
+    """
+    out = set()
+    for name in ("frozen", "frozen_contrast"):
+        path = os.path.join(DATA_DIR, name + ".jsonl")
+        if os.path.isfile(path):
+            for raw in open(path, encoding="utf-8"):
+                if raw.strip():
+                    out.add(normalize(json.loads(raw)["keys"]))
+    return out
+
+
 REAL_EVAL_DIR = os.path.join(os.path.dirname(__file__), "real-eval")
 
 
@@ -277,6 +294,7 @@ def check_files(paths):
                 if ev[i:j] in gen_set and ev[i:j] != ev:
                     reverse_hits += 1
     exact_hits = len(gen_set & index.eval_norm)
+    frozen_exact_hits = len(gen_set & frozen_keys())
 
     report = {
         "real_eval": real_eval_status(eval_items),
@@ -290,6 +308,7 @@ def check_files(paths):
         "generated_per_file": per_file,
         "generated_total": sum(per_file.values()),
         "hits_exact_unique": exact_hits,
+        "hits_frozen_exact_unique": frozen_exact_hits,
         "hits_per_example": len(hits),
         "hits_generated_in_eval_reverse_count": reverse_hits,
         "hit_examples": hits[:20],
@@ -317,6 +336,7 @@ def main():
         fh.write("\n")
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     bad = (report["hits_per_example"] or report["hits_exact_unique"]
+           or report["hits_frozen_exact_unique"]
            or report["hits_generated_in_eval_reverse_count"])
     return 1 if bad else 0
 

@@ -1,0 +1,50 @@
+{
+  "frozen": {
+    "count": 12000,
+    "rejected_contamination": 310,
+    "rejected_duplicate": 144,
+    "sha256": "94292ce74b6a06f18b54291ee34058cdc44bb17bba456a977202338fd847dc4a",
+    "template_kinds": {
+      "amb": 1348,
+      "en": 1641,
+      "ja": 2118,
+      "mix": 6893
+    },
+    "templates": [
+      "fz-amb-01",
+      "fz-amb-02",
+      "fz-amb-03",
+      "fz-amb-04",
+      "fz-en-01",
+      "fz-en-02",
+      "fz-en-03",
+      "fz-en-04",
+      "fz-ja-01",
+      "fz-ja-02",
+      "fz-ja-03",
+      "fz-ja-04",
+      "fz-mix-01",
+      "fz-mix-02",
+      "fz-mix-03",
+      "fz-mix-04",
+      "fz-mix-05",
+      "fz-mix-06",
+      "fz-mix-07",
+      "fz-mix-08",
+      "fz-mix-09",
+      "fz-mix-10"
+    ]
+  },
+  "frozen_contrast": {
+    "count": 5000,
+    "pairs": 2500,
+    "rejected_contamination": 56,
+    "rejected_duplicate": 343,
+    "sha256": "cfbf77a0370940d9bc150cfbf5b6aae1897cba600bb37164e4fe932a8f8cb2bd",
+    "target_kind": {
+      "homograph": 1470,
+      "romanized": 1864,
+      "short": 1666
+    }
+  }
+}
