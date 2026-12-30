@@ -179,7 +179,7 @@ def _convert(tagger, sentence, style, rng):
     return keys_text, labels_text, "".join(reading_parts), tokens
 
 
-def build():
+def build(train_wiki=60000, train_tatoeba=40000, out_name="corpus"):
     import fugashi
     from sudachipy import Dictionary
     tagger = fugashi.Tagger()
@@ -191,10 +191,17 @@ def build():
     for text in eval_norm:
         eval_by_prefix.setdefault(text[:8], []).append(text)
     frozen = frozen_keys()
-    targets = {("train", "wiki"): 60000, ("train", "tatoeba"): 40000,
-               ("dev2", "wiki"): 4800, ("dev2", "tatoeba"): 3200}
+    targets = {("train", "wiki"): train_wiki,
+               ("train", "tatoeba"): train_tatoeba,
+               ("dev2", "wiki"): 4800 if out_name == "corpus" else 0,
+               ("dev2", "tatoeba"): 3200 if out_name == "corpus" else 0}
     rows = {key: [] for key in targets}
     seen_keys = set()
+    if out_name != "corpus":
+        # dev2 は固定済み。再生成で変えないよう既存 dev2 の打鍵列を除外する。
+        dev2_path = os.path.join(HERE, "data", "dev2.jsonl")
+        for line in open(dev2_path, encoding="utf-8"):
+            seen_keys.add(normalize(json.loads(line)["keys"]))
     stats = Counter()
     sources = [("wiki", _wiki_sentences()), ("tatoeba", _tatoeba_sentences())]
     for source, sentences in sources:
@@ -255,10 +262,10 @@ def build():
         print(source, {k: len(v) for k, v in rows.items()}, flush=True)
     os.makedirs(os.path.join(HERE, "data"), exist_ok=True)
     report = {"seed": SEED, "stats": dict(stats), "files": {}}
-    for name, keys_list in [("corpus", [("train", "wiki"),
-                                        ("train", "tatoeba")]),
-                            ("dev2", [("dev2", "wiki"),
-                                      ("dev2", "tatoeba")])]:
+    outputs = [(out_name, [("train", "wiki"), ("train", "tatoeba")])]
+    if out_name == "corpus":
+        outputs.append(("dev2", [("dev2", "wiki"), ("dev2", "tatoeba")]))
+    for name, keys_list in outputs:
         merged = [row for key in keys_list for row in rows[key]]
         rng.shuffle(merged)
         path = os.path.join(HERE, "data", name + ".jsonl")
@@ -283,4 +290,10 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--train-wiki", type=int, default=60000)
+    parser.add_argument("--train-tatoeba", type=int, default=40000)
+    parser.add_argument("--out-name", default="corpus")
+    args = parser.parse_args()
+    build(args.train_wiki, args.train_tatoeba, args.out_name)

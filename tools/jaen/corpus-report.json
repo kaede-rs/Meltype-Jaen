@@ -1,34 +1,28 @@
 {
   "files": {
-    "corpus": {
-      "avg_keys": 53.0,
-      "latin_sentence_ratio": 0.0701,
-      "rows": 100000,
-      "sha256": "d6bacdf90b838da799fb1d4388689171b3bda388c3805fb5a860d320810e71f2"
-    },
-    "dev2": {
-      "avg_keys": 52.9,
-      "latin_sentence_ratio": 0.0757,
-      "rows": 8000,
-      "sha256": "6726e0968857546db65eb6e588a377701ee502b4cf1d59499c3f7b9b8be9c682"
+    "corpus220k": {
+      "avg_keys": 52.8,
+      "latin_sentence_ratio": 0.0707,
+      "rows": 197428,
+      "sha256": "79f6428733c9679a3b2062fd0295307807a06167622c19f93376d396efe7e298"
     }
   },
   "seed": 20261230,
   "stats": {
-    "tatoeba:convert-failed": 1758,
-    "tatoeba:duplicate-or-frozen": 16,
-    "tatoeba:eval-contamination": 993,
-    "tatoeba:excluded-phrase": 2977,
-    "tatoeba:excluded-reading": 151,
+    "tatoeba:convert-failed": 3276,
+    "tatoeba:duplicate-or-frozen": 37,
+    "tatoeba:eval-contamination": 1868,
+    "tatoeba:excluded-phrase": 5571,
+    "tatoeba:excluded-reading": 282,
     "tatoeba:frozen2-reserve": 34160,
-    "tatoeba:reading-disagreement": 3075,
-    "wiki:convert-failed": 31824,
-    "wiki:duplicate-or-frozen": 605,
-    "wiki:eval-contamination": 468,
-    "wiki:excluded-phrase": 26282,
-    "wiki:excluded-reading": 525,
-    "wiki:fragment": 70698,
-    "wiki:frozen2-reserve": 56557,
-    "wiki:reading-disagreement": 28315
+    "tatoeba:reading-disagreement": 5673,
+    "wiki:convert-failed": 57538,
+    "wiki:duplicate-or-frozen": 1435,
+    "wiki:eval-contamination": 826,
+    "wiki:excluded-phrase": 48189,
+    "wiki:excluded-reading": 960,
+    "wiki:fragment": 128505,
+    "wiki:frozen2-reserve": 83942,
+    "wiki:reading-disagreement": 51489
   }
 }

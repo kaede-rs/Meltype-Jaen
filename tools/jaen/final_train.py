@@ -185,13 +185,14 @@ def main():
     parser.add_argument("--eval-every-steps", type=int, default=400,
                         help="dev2 で評価して最良 checkpoint を残す間隔")
     parser.add_argument("--corpus", type=int, default=0,
-                        help="実コーパス (data/corpus.jsonl) を混ぜる件数")
+                        help="実コーパスを混ぜる件数")
+    parser.add_argument("--corpus-file", default="corpus.jsonl")
     args = parser.parse_args()
     torch.set_num_threads(int(os.environ.get("JAEN_THREADS", "4")))
     torch.manual_seed(SEED)
     rows, digest = build_rows(args.base, args.phrase, args.contrast_pairs)
     if args.corpus:
-        corpus_path = os.path.join(HERE, "data", "corpus.jsonl")
+        corpus_path = os.path.join(HERE, "data", args.corpus_file)
         corpus_rows = [json.loads(line) for line in
                        open(corpus_path, encoding="utf-8") if line.strip()]
         random.Random(SEED).shuffle(corpus_rows)
