@@ -29,7 +29,8 @@ from diagnose import _load_named, score_rows  # noqa: E402
 from dict_features import FEATURE_DIM, DictFeatures  # noqa: E402
 from frozen import _full_pools  # noqa: E402
 from model import ARCHITECTURES  # noqa: E402
-from train import batch, encode  # noqa: E402
+from metrics import score as _score  # noqa: E402
+from train import batch, encode, predict  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = 20261230
@@ -181,17 +182,38 @@ def main():
     parser.add_argument("--out", default="tcn-final")
     parser.add_argument("--resume", action="store_true",
                         help="epoch ごとの学習状態から再開する")
+    parser.add_argument("--eval-every-steps", type=int, default=400,
+                        help="dev2 で評価して最良 checkpoint を残す間隔")
+    parser.add_argument("--corpus", type=int, default=0,
+                        help="実コーパス (data/corpus.jsonl) を混ぜる件数")
     args = parser.parse_args()
     torch.set_num_threads(int(os.environ.get("JAEN_THREADS", "4")))
     torch.manual_seed(SEED)
     rows, digest = build_rows(args.base, args.phrase, args.contrast_pairs)
+    if args.corpus:
+        corpus_path = os.path.join(HERE, "data", "corpus.jsonl")
+        corpus_rows = [json.loads(line) for line in
+                       open(corpus_path, encoding="utf-8") if line.strip()]
+        random.Random(SEED).shuffle(corpus_rows)
+        rows = rows + corpus_rows[:args.corpus]
+        random.Random(SEED + 1).shuffle(rows)
+        digest = hashlib.sha256(
+            "\n".join(r["keys"] for r in rows).encode()).hexdigest()
+        print("with corpus", args.corpus, "total", len(rows),
+              "keys sha256", digest, flush=True)
     extractor = DictFeatures(args.dict_features)
     encoded = encode(rows, extractor)
     row_count = len(rows)
     del rows
-    # 調整は dev で選び、frozen は最終判定だけに使う (epoch ごとに測らない)。
-    eval_sets = {name: _load_named(name) for name in
-                 ("dev", "dev_contrast", "contrast", "heldout")}
+    # 調整は dev2 (実文) を主、今の dev は診断。frozen は最終判定だけ。
+    eval_names = [name for name in
+                  ("dev2", "dev", "dev_contrast", "contrast", "heldout")
+                  if os.path.exists(os.path.join(HERE, "data",
+                                                 name + ".jsonl"))]
+    eval_sets = {name: _load_named(name) for name in eval_names}
+    select_name = "dev2" if "dev2" in eval_sets else "dev"
+    select_rows = eval_sets[select_name]
+    select_encoded = encode(select_rows, extractor)
     model = ARCHITECTURES["tcn"](dict_feature_dim=FEATURE_DIM)
     print("params", sum(p.numel() for p in model.parameters()), flush=True)
     epochs, batch_size, lr = args.epochs, 256, 1e-3
@@ -205,6 +227,8 @@ def main():
     history = []
     started = time.time()
     start_epoch = 0
+    global_step = 0
+    best = {"score": -1.0, "step": 0, "epoch": 0}
     state_path = os.path.join(HERE, "checkpoints", args.out + "-state.pt")
     if args.resume and os.path.exists(state_path):
         state = torch.load(state_path, weights_only=False)
@@ -217,6 +241,8 @@ def main():
         generator.set_state(state["generator"])
         history = state["history"]
         start_epoch = state["epoch"]
+        global_step = state.get("global_step", 0)
+        best = state.get("best", best)
         started -= state["elapsed_seconds"]
         print("resumed after epoch", start_epoch, flush=True)
     for epoch in range(start_epoch, epochs):
@@ -238,6 +264,33 @@ def main():
             scheduler.step()
             total_loss += float(loss.detach())
             steps += 1
+            global_step += 1
+            if (args.eval_every_steps
+                    and global_step % args.eval_every_steps == 0):
+                model.eval()
+                preds = predict(model, select_rows, select_encoded)
+                result = _score([{"gold": r["labels"], "pred": pred, **r}
+                                 for r, pred in zip(select_rows, preds)])
+                value = result["boundary_f1"] or 0.0
+                print(json.dumps(
+                    {"step": global_step, "epoch": epoch + 1,
+                     select_name: {
+                         "boundary_f1": round(value, 4),
+                         "span_exact_match": round(
+                             result["span_exact_match"], 4)}},
+                    sort_keys=True), flush=True)
+                if value > best["score"]:
+                    best = {"score": value, "step": global_step,
+                            "epoch": epoch + 1,
+                            "span_exact_match": result["span_exact_match"]}
+                    torch.save(
+                        {"arch": "tcn", "seed": SEED, "epoch": epoch + 1,
+                         "step": global_step, "best": best,
+                         "dict_features": args.dict_features,
+                         "state_dict": model.state_dict()},
+                        os.path.join(HERE, "checkpoints",
+                                     args.out + "-best.pt"))
+                model.train()
         model.eval()
         entry = {"epoch": epoch + 1,
                  "loss": round(total_loss / steps, 4),
@@ -268,13 +321,15 @@ def main():
                     "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(),
                     "generator": generator.get_state(),
-                    "history": history,
+                    "history": history, "global_step": global_step,
+                    "best": best,
                     "elapsed_seconds": time.time() - started},
                    state_path)
     report = {"recipe": f"full-vocab base{args.base} + phrase{args.phrase} + contrast{args.contrast_pairs} pairs",
               "dict_features": args.dict_features,
               "rows": row_count, "keys_sha256": digest, "epochs": epochs,
-              "lr": lr, "history": history,
+              "lr": lr, "history": history, "best": best,
+              "select_on": select_name, "corpus": args.corpus,
               "train_seconds": round(time.time() - started, 1)}
     with open(os.path.join(HERE, "checkpoints", args.out + "-report.json"),
               "w", encoding="utf-8") as fh:
