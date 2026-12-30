@@ -65,3 +65,4 @@ tools/jaen/real-eval/
 tools/jaen/.venv/
 tools/jaen/checkpoints/
 tools/jaen/corpus-raw/
+tools/jaen/corpus-sample500.json
