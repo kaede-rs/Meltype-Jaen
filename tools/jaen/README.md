@@ -179,3 +179,21 @@ MELTYPE_DIC 未設定・DevTools 未ビルド等で全件失敗した場合は�
   厳しい条件になる。基準値はこの条件での比較に使う。
 - 曖昧語の対象語は 128 語に限られる。実入力で問題になる同綴語が
   増えたら、評価例そのものではなく似た対照例を足す。
+
+## 学習・評価・書き出し（Phase 3）
+
+```bash
+python3 -m venv tools/jaen/.venv
+tools/jaen/.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+tools/jaen/.venv/bin/pip install numpy onnx onnxruntime
+tools/jaen/.venv/bin/python tools/jaen/train.py --arch tcn --epochs 4 --lr 1e-3 --augment 40000
+tools/jaen/.venv/bin/python tools/jaen/evaluate.py --arch tcn
+tools/jaen/.venv/bin/python tools/jaen/export.py --arch tcn
+```
+
+seed は既定 20261229。`--augment` は疑似単語（文字2-gramマルコフ鎖で生成した
+英単語・ローマ字形状）を epoch ごとに足す件数。`--easy-keep` は ja/en のみの
+例を epoch ごとに残す割合（既定0.4）。比較対象は `--arch transformer|bigru|crf`。
+出力は `tools/jaen/checkpoints/<arch>.pt` と `<arch>-report.json`（gitignore）、
+評価レポートは `docs/jaen/phase3-evaluation.md`、書き出しは `tools/jaen/model/`。
+結果と合格ライン照合は `docs/jaen/ledger.md` の Phase 3 結果を参照。

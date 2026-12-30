@@ -79,6 +79,8 @@ def export_onnx(model, path):
         weights[f"norm{i}_b"] = sd[f"norms.{i}.bias"]
     initializers = [numpy_helper.from_array(w, name)
                     for name, w in weights.items()]
+    initializers.append(helper.make_tensor(
+        "unsqueeze_axes", TensorProto.INT64, [1], [1]))
     nodes = [
         helper.make_node("Gather", ["embedding", "ids"], ["char_emb"], axis=0),
         helper.make_node("Gather", ["kind_embedding", "kinds"], ["kind_emb"],
@@ -88,7 +90,7 @@ def export_onnx(model, path):
         # flags (1,2) x flag_embedding (2,64) -> (1,64) -> (1,1,64)
         helper.make_node("MatMul", ["flags", "flag_embedding"], ["ctx1"]),
         helper.make_node("Add", ["ctx0", "ctx1"], ["ctx2"]),
-        helper.make_node("Unsqueeze", ["ctx2"], ["ctx"], axes=[1]),
+        helper.make_node("Unsqueeze", ["ctx2", "unsqueeze_axes"], ["ctx"]),
         helper.make_node("Add", ["char_emb", "kind_emb"], ["emb0"]),
         helper.make_node("Add", ["emb0", "ctx"], ["emb"]),
         helper.make_node("MatMul", ["emb", "proj_w"], ["proj0"]),

@@ -99,3 +99,31 @@ Phase 3 本体:
 検証方法: 再生成と混入チェック・verify の実行出力（件数・ヒット0・ハッシュ）、本家バッチ測定の件数と指標、学習ログ（seed・epoch・所要時間）、評価レポート（合成/実データ分離、本家との同一入力セット明記）、int8 前後の数値、モデルサイズと params 実数、CPU 速度実測、スパイクハーネスの VM 実行結果（CPU側）と Windows コマンド。数値は実測のみを書き、未実施は未検証と明記する。
 
 採点: Phase 3 完了時に実装未関与の SubAgent が独立採点（85点以上かつ重大0件で合格、不合格は修正して新しい採点役で再採点、3回不合格で止めて相談）。採点役は再生成・混入チェック再実行、評価の再実行または小標本再測、数値照合を自分で行う。
+
+## Phase 3 結果（2026-12-30）
+
+5点の反映:
+1. 形式 v2 再生成済み。train 200,000文 SHA-256 `11332174ee4ce34df383dc0b0c66171a6ec48642fd23d50b80ffe92efaf31770`、heldout 12,000文 `c2c691485cfc11252390b13fde8bb895a8d561dbdc6180a9ba294b4fdbb85dc6`、contrast 5,000文 `0b165ed5f43869faef1d2678a295735415c8d6488a6988f72d85b304092c7d7d`。2回生成で同一ハッシュ。混入チェック（評価2,593件、完全一致+両方向部分文字列8字以上）ヒット0、fixture 10/10、verify エラー0。
+2. word差分の合格ラインを §12.5 抜き取り基準に統一（設計 §11.5 書き換え済み）。
+3. 本家基準値を heldout/contrast 全件・同一入力セット・同じ採点コードで再測定（`tools/jaen/baseline-report.json`）: heldout 境界F1 0.8836・区間再現 0.9251・文全体一致 0.8281、contrast 組単位 0.8786・個別件 0.9353。
+4. 評価レポート `docs/jaen/phase3-evaluation.md` で合成/実データを分離。実データ: 未受領。
+5. `docs/jaen/real-eval-template.md`（11カテゴリ・120件目安・手書き60件欄）作成。
+
+モデル比較（同データ・同じ heldout/contrast・同じ指標、seed 20261229、疑似単語 augmentation 40,000件/epoch、lr 1e-3、easy-keep 0.4）:
+
+| 構造 | params | epoch | heldout境界F1 | 区間再現 | contrast組単位 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TCN+CRF | 181,308 | 4 | 0.5404 | 0.6962 | 0.9449 |
+| BiGRU+CRF | 101,148 | 3 | 0.5867 | 0.7328 | 0.8820 |
+| CRFのみ | 7,324 | 3 | 0.1938 | 0.4922 | 0.7539 |
+| Transformer+CRF | 250,332 | 未完 | — | — | — |
+
+Transformer は VM（1.5コア相当）で1 epochが約15分を超え、比較を完了できなかった（未検証として記録）。最終構造は TCN+CRF を維持する（GPU経路 ORT DirectML とスパイク形状・int8自前推論に適合。精度は BiGRU が上回ったため、CPU固定に倒す場合は BiGRU 再検討）。
+
+合格ライン照合（合成、TCN）: 境界F1 0.5404（≥0.98 不合格、本家0.8836にも届かず）、区間再現 0.6962（≥0.95 不合格、本家0.9251にも届かず）、対照組単位 0.9449（≥0.90 合格、本家0.8786以上）、int8劣化 境界F1 -0.0003・区間再現 -0.0001（合格）、モデル int8 225,354バイト・ONNX 728,303バイト（≤2MB 合格）、params 181,308（≤1M 合格）。CPU速度（ORT、VM、batch1）p50: 系列長16=0.482ms・32=0.513ms・64=0.659ms・128=0.942ms（p95はVMスロットルで歪むため参考値）。ONNXとPyTorchのlogit最大差 0.0027以下。
+
+判定: 合成の絶対値と本家比較は未達。設計 §11.5 に従い、モデル容量・データ量・学習量を上げるか目標を見直すかをユーザーに諮る。heldout は語彙・文型とも未見で英単語は稀語中心のため実入力より厳しい条件であり、実データ評価（未受領）と合わせて判断する。Phase 4 には進まない。
+
+重みの扱い: `tools/jaen/model/jaen-int8.bin` と `jaen.onnx` とライセンスREADMEを repo に置く（GPL-3.0-or-later、data-ledger 参照同梱）。チェックポイント（.pt）は gitignore で repo 外。学習コード・設定・seed・再現手順は `tools/jaen/README.md`。
+
+スパイク: `tools/jaen/spike/` ハーネスと実機用 zip（`~/workspace/your_files/jaen-spike.zip`、自己完結publish同梱）を用意。VMで測れた範囲は ORT CPU のダミーTCN実行と配布増分実サイズ（onnxruntime.dll 17,328,152 + DirectML.dll 18,527,776 + providers_shared 22,040 = 約35.9MB）。DirectML GPU の初期化・遅延・常駐・演算子配置は実機待ち（未検証）。

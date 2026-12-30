@@ -199,7 +199,8 @@ class Transformer(JaenBase):
         layer = nn.TransformerEncoderLayer(
             CHANNELS, 4, dim_feedforward=192, dropout=0.1,
             batch_first=True, activation="gelu")
-        self.encoder = nn.TransformerEncoder(layer, 3)
+        self.encoder = nn.TransformerEncoder(
+            layer, 3, enable_nested_tensor=False)
         self.head = nn.Linear(CHANNELS, TAGS)
 
     def emissions(self, ids, kinds, context, flags, mask):
