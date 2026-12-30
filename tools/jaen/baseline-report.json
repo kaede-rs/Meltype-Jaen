@@ -1,6 +1,6 @@
 {
   "contrast": {
-    "boundary_f1": 0.0,
+    "boundary_f1": null,
     "boundary_fn": 0,
     "boundary_fp": 744,
     "boundary_precision": 0.0,

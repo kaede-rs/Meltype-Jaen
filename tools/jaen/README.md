@@ -1,4 +1,4 @@
-# jaen 学習データ生成（Phase 2）
+# jaen 学習データ生成と学習（Phase 2〜3）
 
 日英判定モデル jaen（分類型・文字ごとタグ付け TCN+CRF、設計は
 `docs/jaen/phase1-design.md` §11）の学習・評価データを、本家辞書の語彙と
@@ -21,7 +21,7 @@ python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記
 
 - Python 標準ライブラリのみ。seed 既定 `20261229` で再現可能
   （再生成で同一 SHA-256 を確認済み）。生成実測約 14 秒。
-- 生成物 `data/` は合計約 44MB のため `.gitignore` で除外し、repo には
+- 生成物 `data/` は合計約 61MB のため `.gitignore` で除外し、repo には
   入れない。件数・分布・SHA-256 は `stats.json` に残す。
 
 ## 形式
@@ -29,9 +29,10 @@ python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記
 1 行 1 例の JSONL（UTF-8）。
 
 ```json
-{"flags": [], "id": "train-000000", "keys": "kabukiwogaishita",
+{"context_before": "tooth mexico echo stegodon ", "flags": ["variant:mixed"],
+ "id": "train-000000", "keys": "kabukiwogaishita",
  "labels": "JJJJJJJJJJJJJJJJ", "split": "train", "template": "tr-amb-01",
- "vocab": ["ambig:kabuki", "がいする"]}
+ "vocab": ["ambig:kabuki", "がいする", "tooth", "mexico", "echo", "stegodon"]}
 ```
 
 | フィールド | 内容 |
@@ -42,6 +43,7 @@ python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記
 | `labels` | `keys` と同じ長さの文字ごとラベル。`J`=日本語、`E`=英語、`-`=literal（空白・数字・記号。前処理で確定する位置） |
 | `template` | 文型 ID（分割ごとに専用） |
 | `vocab` | 使った内容語彙（日本語はかな読み、英語は小文字形、曖昧語は `ambig:` 付き）。分割検証用 |
+| `context_before` | キャレット前の確定済みテキスト（形式 v2、Phase 3 で追加）。空・日本語で終わる・英語で終わる・記号で終わる形を混ぜる。contrast は組の両側で同じ中立な前文脈 |
 | `flags` | `typo` / `digit` / `capitalized` / `variant:kunrei` / `variant:mixed` |
 | `pair_id`, `target`, `target_kind`, `target_lang` | contrast のみ。同じ綴りの曖昧語を日/英両文脈で打ったペア |
 
@@ -55,11 +57,11 @@ python3 tools/jaen/baseline.py            # 本家判定器の基準値（下記
 マスクは打鍵文字ではなくラベルで決めること（`-` ラベルの位置だけをマスクし、
 `J`/`E` ラベルの `-` は学習・採点対象に含める）。
 
-形式 v1 の範囲: 現形式は打鍵列・文字ごとラベル・文型・語彙・フラグ
-（contrast は組メタデータ）までで、前文脈（context_before）と担当
-（model／前処理マスク／後処理／読み側）メタデータは含まない。Phase 3 開始時に
-前文脈特徴や担当別評価を使う場合は、フィールドを追加して再生成する
-（形式 v1 のまま後付けで解釈しない）。
+形式 v2（Phase 3、2026-12-30）: v1 に `context_before` を追加して
+再生成した。担当（model／前処理マスク／後処理／読み側）メタデータは
+含まない（担当分けはラベルと設計 §11.3 で決まる）。前文脈の語彙も
+分割専用プールから引くため語彙分割は壊れない。混入チェックは
+`context_before` も同じ基準で検査する。
 
 ## 規模と分割
 
