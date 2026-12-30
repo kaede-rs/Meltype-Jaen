@@ -187,6 +187,8 @@ def main():
     parser.add_argument("--corpus", type=int, default=0,
                         help="実コーパスを混ぜる件数")
     parser.add_argument("--corpus-file", default="corpus.jsonl")
+    parser.add_argument("--corpus-latin-repeat", type=int, default=1,
+                        help="英字入り実文の複製倍率")
     args = parser.parse_args()
     torch.set_num_threads(int(os.environ.get("JAEN_THREADS", "4")))
     torch.manual_seed(SEED)
