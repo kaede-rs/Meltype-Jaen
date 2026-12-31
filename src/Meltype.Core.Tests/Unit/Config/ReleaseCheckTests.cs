@@ -29,7 +29,7 @@ public static class ReleaseCheckTests
         var github = GitHub();
         var release = await Find(github, "1.8.0", prerelease: false);
         Assert.Equal(new Config.Release("1.9.0", new Uri("https://downloads.example/v1.9.0/Meltype-1.9.0-setup.exe")), release);
-        Assert.Equal("/repos/meltype/Meltype/releases/latest", github.Requests.Single().AbsolutePath);
+        Assert.Equal("/repos/kaede-rs/Meltype-Jaen/releases/latest", github.Requests.Single().AbsolutePath);
 
         Assert.Null(await Find(github, "1.9.0", prerelease: false));
         Assert.Null(await Find(github, "1.10.0", prerelease: false));

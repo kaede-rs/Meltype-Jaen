@@ -22,7 +22,7 @@ public static class ReportUrlTests
         var settings = new Settings { UseZenzai = useZenzai };
         var url = new Uri(name == nameof(ProjectInfo.BugReportUrl) ? ProjectInfo.BugReportUrl(settings) : ProjectInfo.MisdetectionReportUrl(settings));
         // ひな形を選ぶ画面 (issues/new/choose) では、選んだあとに値が引き継がれない (issue #877)
-        Assert.Equal("/meltype/Meltype/issues/new", url.AbsolutePath);
+        Assert.Equal("/kaede-rs/Meltype-Jaen/issues/new", url.AbsolutePath);
         var query = url.Query.TrimStart('?').Split('&').Select(p => p.Split('=', 2)).ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
 
         // GitHub は、ひな形に無い id の値も、選択肢に無い値も、何も言わずに捨てる
