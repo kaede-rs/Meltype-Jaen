@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
+using System.Globalization;
 using System.IO.Compression;
 using System.Numerics;
 using System.Reflection;
@@ -59,7 +60,7 @@ internal sealed class JaenEngine
             if (bin is null || vocab is null) return null;
             using var gzip = new GZipStream(vocab, CompressionMode.Decompress);
             using var text = new StreamReader(gzip);
-            int englishCount = int.Parse(text.ReadLine()!);
+            int englishCount = int.Parse(text.ReadLine()!, CultureInfo.InvariantCulture);
             var english = new string[englishCount];
             for (int i = 0; i < englishCount; i++) english[i] = text.ReadLine()!;
             var japanese = new List<string>();

@@ -248,7 +248,7 @@ internal sealed class KeyLattice
                 Add(start, i, SpanKind.English, KeyPos.English, 9000 + 500 * (i - start));
             else
                 Add(start, i, SpanKind.Japanese, _words.Noun, 9000 + 500 * (i - start),
-                    _words.Romaji.ToKana(_lower[start..i]));
+                    _words.Romaji.ToKana(_lower.AsSpan(start, i - start)));
         }
     }
 
