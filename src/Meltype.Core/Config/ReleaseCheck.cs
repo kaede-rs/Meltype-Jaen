@@ -14,7 +14,7 @@ public sealed record Release(string Version, Uri? WindowsSetup);
 public static partial class ReleaseCheck
 {
     /// <summary>新しい版を見に行く GitHub のリポジトリ (公開されている必要がある)。</summary>
-    public const string Repository = "meltype/Meltype";
+    public const string Repository = "kaede-rs/Meltype-Jaen";
 
     /// <summary>リリースの一覧を読むのを待つ時間。</summary>
     private static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(30);
