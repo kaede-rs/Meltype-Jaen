@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 using Meltype.Engine.Conversion;
+using Meltype.Engine.Detection.Jaen;
 using Meltype.Engine.Romaji;
 
 namespace Meltype.Engine.Detection;
@@ -131,7 +132,7 @@ public sealed class LanguageDetector
                 var content = CollectContent(prev, splitIdx);
                 var prevNode = new KanaKanjiConverter.Node { Rid = splitWord.Rid, Word = splitWord.Last, IsEnglish = splitWord.IsEnglish };
                 var follows = new TextBefore(prevNode, content);
-                var keys = KeyLattice.Build(_words, raw[splitPos..], 0, false, options, memory, borrowed ? scratch : null, prevChar: raw[splitPos - 1], cForKOverride: cForK);
+                var keys = KeyLattice.Build(_words, raw[splitPos..], 0, false, options, memory, borrowed ? scratch : null, prevChar: raw[splitPos - 1], cForKOverride: cForK, jaenEnglish: JaenLabels(raw[splitPos..], options.TextBefore + raw[..splitPos], options.Mode));
                 var ways = _converter.Search(keys, follows, 1);
                 var suffixPath = ways[0].Words;
                 int prefixCount = splitIdx + 1;
@@ -237,9 +238,14 @@ public sealed class LanguageDetector
         string text = options.TextBefore;
         int at = options.Mode == DetectionMode.Auto ? LastTyped(text) : text.Length, before = text.Length - at;
         var follows = _converter.After(text[..at]);
-        var keys = KeyLattice.Build(_words, text[at..] + raw, before, follows.IsNothing, options, memory, scratch);
+        var keys = KeyLattice.Build(_words, text[at..] + raw, before, follows.IsNothing, options, memory, scratch, jaenEnglish: JaenLabels(text[at..] + raw, text[..at], options.Mode));
         return (_converter.Search(keys, follows, count), before, follows);
     }
+
+    /// <summary>jaen's per-key English flags in Auto mode; null keeps the lattice's own costs
+    /// (JapaneseFirst/JapaneseOnly, or when the model cannot load).</summary>
+    private static bool[]? JaenLabels(string keys, string contextBefore, DetectionMode mode)
+        => mode == DetectionMode.Auto ? JaenEngine.Shared?.PredictEnglish(keys, contextBefore) : null;
 
     /// <summary>Where the ASCII text at the end of <paramref name="text"/> begins, or the last words of it.</summary>
     private static int LastTyped(string text)

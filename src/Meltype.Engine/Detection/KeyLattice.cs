@@ -206,12 +206,14 @@ internal sealed class KeyLattice
     private readonly (bool Known, RomajiUnit? Unit)[] _units;
     /// <summary>The character right before index 0 when building an incremental suffix slice, or '\0' at the start of input.</summary>
     private readonly char _prevChar;
+    /// <summary>jaen's per-key English flags for _raw, or null when jaen is unavailable.</summary>
+    private readonly bool[]? _jaenEnglish;
     /// <summary>What each c for か し く せ こ costs in this text.</summary>
     private readonly int _cForK;
 
-    private KeyLattice(KeyVocabulary words, string raw, int typed, bool isStart, DetectionOptions options, IDetectionMemory? memory, KeyLatticeScratch? scratch, char prevChar, int? cForKOverride)
+    private KeyLattice(KeyVocabulary words, string raw, int typed, bool isStart, DetectionOptions options, IDetectionMemory? memory, KeyLatticeScratch? scratch, char prevChar, int? cForKOverride, bool[]? jaenEnglish = null)
     {
-        (_words, _raw, _lower, _typed, _isStart, _options, _memory, _scratch, _prevChar) = (words, raw, raw.ToLowerInvariant(), typed, isStart, options, memory, scratch, prevChar);
+        (_words, _raw, _lower, _typed, _isStart, _options, _memory, _scratch, _prevChar, _jaenEnglish) = (words, raw, raw.ToLowerInvariant(), typed, isStart, options, memory, scratch, prevChar, jaenEnglish);
         if (scratch is not null)
         {
             scratch.Prepare(raw.Length);
@@ -227,6 +229,27 @@ internal sealed class KeyLattice
         _cForK = cForKOverride ?? ComputeCForK(_lower);
         for (int i = 0; i < raw.Length; i++)
             if (i == 0 || _end[i].Count > 0) WordsAt(i);
+        if (_jaenEnglish is not null && options.Mode == DetectionMode.Auto) AddJaenRuns();
+    }
+
+    /// <summary>jaen may call a run English/Japanese that no dictionary word covers (ost, midi);
+    /// without a node for the whole run the penalty alone cannot realise jaen's decision.
+    /// The cost is high enough that known-word segmentation still wins inside the run.</summary>
+    private void AddJaenRuns()
+    {
+        int i = _typed;
+        while (i < _raw.Length)
+        {
+            if (!char.IsAsciiLetter(_raw[i])) { i++; continue; }
+            int start = i;
+            bool english = _jaenEnglish![i];
+            while (i < _raw.Length && char.IsAsciiLetter(_raw[i]) && _jaenEnglish[i] == english) i++;
+            if (english)
+                Add(start, i, SpanKind.English, KeyPos.English, 9000 + 500 * (i - start));
+            else
+                Add(start, i, SpanKind.Japanese, _words.Noun, 9000 + 500 * (i - start),
+                    _words.Romaji.ToKana(_lower[start..i]));
+        }
     }
 
     internal static int ComputeCForK(ReadOnlySpan<char> text)
@@ -247,9 +270,9 @@ internal sealed class KeyLattice
     /// <param name="typed">Where the keys of the composition begin in <paramref name="raw"/>: what is before them is typed already,
     /// and is only there to tell what goes on.</param>
     /// <param name="isStart">All of it begins a sentence.</param>
-    public static Lattice Build(KeyVocabulary words, string raw, int typed, bool isStart, DetectionOptions options, IDetectionMemory? memory, KeyLatticeScratch? scratch = null, char prevChar = '\0', int? cForKOverride = null)
+    public static Lattice Build(KeyVocabulary words, string raw, int typed, bool isStart, DetectionOptions options, IDetectionMemory? memory, KeyLatticeScratch? scratch = null, char prevChar = '\0', int? cForKOverride = null, bool[]? jaenEnglish = null)
     {
-        var keys = new KeyLattice(words, raw, typed, isStart, options, memory, scratch, prevChar, cForKOverride);
+        var keys = new KeyLattice(words, raw, typed, isStart, options, memory, scratch, prevChar, cForKOverride, jaenEnglish);
         return new Lattice { Reading = raw, BeginAt = keys._begin, EndAt = keys._end, Connect = words.Connections.Cost, Follows = options.BeforeEnglish ? words.Connections.IdOf(KeyPos.EnglishAfter) : 0 };
     }
 
@@ -269,6 +292,17 @@ internal sealed class KeyLattice
     private void Add(KeyNode node)
     {
         if (node.Kind == SpanKind.English && node.Begin >= _typed) node.Cost += _options.EnglishBias;
+        // jaen decides the language of each key; the lattice only segments and converts
+        // within that decision. Verbatim/literal/space nodes and words the user has
+        // corrected before (memory) are exempt, so preservation and learning still win.
+        if (_jaenEnglish is not null && node.Kind is SpanKind.Japanese or SpanKind.English
+            && _memory?.Lookup(_lower.AsSpan(node.Begin, node.End - node.Begin)) != node.Kind)
+        {
+            int disagree = 0;
+            for (int i = node.Begin; i < node.End; i++)
+                if (char.IsAsciiLetter(_raw[i]) && _jaenEnglish[i] != (node.Kind == SpanKind.English)) disagree++;
+            node.Cost += disagree * 250;
+        }
         _begin[node.Begin].Add(node);
         _end[node.End].Add(node);
     }

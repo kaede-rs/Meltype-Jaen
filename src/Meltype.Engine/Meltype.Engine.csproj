@@ -21,4 +21,8 @@
     <InternalsVisibleTo Include="Meltype.Core.Tests" />
     <InternalsVisibleTo Include="Meltype.Core.DevTools" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Detection\Jaen\jaen.bin" LogicalName="Meltype.jaen.bin" />
+    <EmbeddedResource Include="Detection\Jaen\jaen-vocab.gz" LogicalName="Meltype.jaen-vocab.gz" />
+  </ItemGroup>
 </Project>
