@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 using System.IO.Compression;
+using System.Numerics;
 using System.Reflection;
 
 namespace Meltype.Engine.Detection.Jaen;
@@ -35,7 +36,13 @@ internal sealed class JaenEngine
         _dictProj = Next(); _dictBias = Next(); _proj = Next(); _projBias = Next();
         for (int layer = 0; layer < 6; layer++)
         {
-            _convW[layer] = Next(); _convB[layer] = Next(); _normW[layer] = Next(); _normB[layer] = Next();
+            float[] raw = Next();
+            var transposed = new float[raw.Length];
+            for (int c = 0; c < Channels; c++)
+                for (int tap = 0; tap < 3; tap++)
+                    for (int k = 0; k < Channels; k++)
+                        transposed[(c * 3 + tap) * Channels + k] = raw[c * Channels * 3 + k * 3 + tap];
+            _convW[layer] = transposed; _convB[layer] = Next(); _normW[layer] = Next(); _normB[layer] = Next();
         }
         _head = Next(); _headBias = Next(); _crfStart = Next(); _crfEnd = Next(); _crfTrans = Next();
         _englishWords = english;
@@ -67,9 +74,31 @@ internal sealed class JaenEngine
         }
     }
 
+    private readonly object _cacheLock = new();
+    private string? _cacheKeys, _cacheContext;
+    private bool[]? _cacheResult;
+
+    private static float Dot(float[] a, int aOffset, float[] b, int bOffset, int count)
+    {
+        float sum = 0;
+        int k = 0;
+        int width = Vector<float>.Count;
+        var acc = Vector<float>.Zero;
+        for (; k + width <= count; k += width)
+            acc += new Vector<float>(a, aOffset + k) * new Vector<float>(b, bOffset + k);
+        for (int lane = 0; lane < width; lane++) sum += acc[lane];
+        for (; k < count; k++) sum += a[aOffset + k] * b[bOffset + k];
+        return sum;
+    }
+
     /// <summary>Per-key English flags for the typed keys, given the text before them.</summary>
     public bool[] PredictEnglish(string keys, string contextBefore)
     {
+        lock (_cacheLock)
+        {
+            if (_cacheResult is not null && _cacheKeys == keys && _cacheContext == contextBefore)
+                return _cacheResult;
+        }
         var result = new bool[keys.Length];
         for (int offset = 0; offset < keys.Length; offset += MaxLen)
         {
@@ -77,6 +106,7 @@ internal sealed class JaenEngine
             string context = offset == 0 ? contextBefore : keys[..offset];
             PredictChunk(keys.AsSpan(offset, length), context, result.AsSpan(offset, length));
         }
+        lock (_cacheLock) { _cacheKeys = keys; _cacheContext = contextBefore; _cacheResult = result; }
         return result;
     }
 
@@ -123,10 +153,7 @@ internal sealed class JaenEngine
                     {
                         int at = i + (tap - 1) * dilation;
                         if (at < 0 || at >= length) continue;
-                        var w = _convW[layer];
-                        int baseIndex = c * Channels * 3 + tap;
-                        for (int k = 0; k < Channels; k++)
-                            value += w[baseIndex + k * 3] * input[at * Channels + k];
+                        value += Dot(_convW[layer], (c * 3 + tap) * Channels, input, at * Channels, Channels);
                     }
                     y[i * Channels + c] = value;
                 }
