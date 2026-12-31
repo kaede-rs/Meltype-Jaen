@@ -163,7 +163,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         await RegisterTsf();
         // 登録できても、キーボードの一覧に足せなければ Win + Space で選べない
         if (Tip.TipServer.IsUsable) return true;
-        MessageBox.Show(owner, $"Meltype IME を使えるようにできませんでした。今の動作モードのまま使えます。\n\n記録: {Path.Combine(Path.GetTempPath(), "Meltype-setup-ime.log")}",
+        MessageBox.Show(owner, $"Meltype IME を使えるようにできませんでした。今の動作モードのまま使えます。\n\n記録: {Path.Combine(Path.GetTempPath(), "MeltypeJaen-setup-ime.log")}",
             "Meltype IME", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         return false;
     }

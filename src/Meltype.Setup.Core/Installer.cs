@@ -24,21 +24,21 @@ public sealed record InstallChoice(bool Ime, bool Startup);
 [SupportedOSPlatform("windows")]
 public static class Installer
 {
-    public static string AppDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Meltype");
+    public static string AppDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "MeltypeJaen");
 
     /// <summary>設定・学習データなど (Meltype.Core の AppPaths のインストール版の場所)。アンインストールでは聞いてから消す。</summary>
-    public static string DataDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Meltype");
+    public static string DataDirectory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MeltypeJaen");
 
-    public static string MeltypeExe => Path.Combine(AppDirectory, "Meltype.exe");
+    public static string MeltypeExe => Path.Combine(AppDirectory, "MeltypeJaen.exe");
 
     // 「設定 → アプリ」の項目。winget は名前 (ProductCode) でインストール済みの Meltype を見つける (make-manifests.ts)
-    internal const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype";
+    internal const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MeltypeJaen";
     // 1.8.0 までの Inno Setup のインストーラーが作った項目。新しいインストーラーで入れたら消す
-    internal const string InnoUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype_is1";
+    internal const string InnoUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MeltypeJaen_is1";
 
-    internal static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Meltype.lnk");
-    internal static string StartupShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Meltype.lnk");
-    private const string Description = "Meltype: 日本語と英語を自動で打ち分ける";
+    internal static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "MeltypeJaen.lnk");
+    internal static string StartupShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "MeltypeJaen.lnk");
+    private const string Description = "MeltypeJaen: 日本語と英語を自動で打ち分ける (Meltype の派生版)";
 
     /// <summary>入っている Meltype の版 (入っていなければ null)。</summary>
     public static string? InstalledVersion() =>
@@ -139,7 +139,7 @@ public static class Installer
         if (inUse)
         {
             throw new InstallException("Meltype IME を更新できなかったので、Meltype を更新しませんでした。前の版のまま使えます。" +
-                $"{Environment.NewLine}記録: {Path.Combine(Path.GetTempPath(), "Meltype-setup-ime.log")}");
+                $"{Environment.NewLine}記録: {Path.Combine(Path.GetTempPath(), "MeltypeJaen-setup-ime.log")}");
         }
         // 登録を断っても、Meltype キーボードで使える。あとから設定アプリで動作モードを Meltype IME にすると登録できる
         report.Set(ImeStep, StepState.Failed);
@@ -166,7 +166,7 @@ public static class Installer
     private static void CreateStartMenuShortcut()
     {
         // 設定アプリは開くと Meltype.exe も起動する (動いていれば何もしない)
-        ShellLink.Create(StartMenuShortcut, Path.Combine(AppDirectory, "MeltypeSettings.exe"), Description);
+        ShellLink.Create(StartMenuShortcut, Path.Combine(AppDirectory, "MeltypeJaenSettings.exe"), Description);
         // 前の版のスタートメニューの「Meltype の設定」(今は「Meltype」が設定アプリを開く)
         File.Delete(Path.Combine(Path.GetDirectoryName(StartMenuShortcut)!, "Meltype の設定.lnk"));
     }
@@ -178,7 +178,7 @@ public static class Installer
         Registry.CurrentUser.DeleteSubKeyTree(InnoUninstallKey, throwOnMissingSubKey: false);
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
         var uninstaller = $"\"{Path.Combine(AppDirectory, Payload.Uninstaller)}\" /UNINSTALL";
-        key.SetValue("DisplayName", "Meltype");
+        key.SetValue("DisplayName", "MeltypeJaen");
         key.SetValue("DisplayVersion", version);
         key.SetValue("Publisher", "Yukishiro");
         key.SetValue("DisplayIcon", MeltypeExe);

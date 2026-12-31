@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Meltype Contributors
 
-//! Meltype.exe (TipServer) との名前付きパイプ `\\.\pipe\Meltype.Tip.<ユーザーの SID>` (テストは別の名前を渡す)。1 要求 1 応答で、待つのは決まった時間まで。
+//! Meltype.exe (TipServer) との名前付きパイプ `\\.\pipe\MeltypeJaen.Tip.<ユーザーの SID>` (テストは別の名前を渡す)。1 要求 1 応答で、待つのは決まった時間まで。
 
 use std::time::{Duration, Instant};
 
@@ -257,7 +257,7 @@ fn finish(pipe: HANDLE, event: HANDLE, overlapped: &mut OVERLAPPED, timeout: Dur
     }
 }
 
-/// \\.\pipe\Meltype.Tip.<ユーザーの SID> (TipServer.PipeName と同じ)
+/// \\.\pipe\MeltypeJaen.Tip.<ユーザーの SID> (TipServer.PipeName と同じ)
 pub fn meltype_exe() -> HSTRING {
     let sid = own_user().and_then(|user| {
         let mut text = PWSTR::null();
@@ -266,7 +266,7 @@ pub fn meltype_exe() -> HSTRING {
         unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
         sid
     });
-    HSTRING::from(format!(r"\\.\pipe\Meltype.Tip.{}", sid.as_deref().unwrap_or("user")))
+    HSTRING::from(format!(r"\\.\pipe\MeltypeJaen.Tip.{}", sid.as_deref().unwrap_or("user")))
 }
 
 /// つなぐ。失敗したら、つなぎ直すまでの時間

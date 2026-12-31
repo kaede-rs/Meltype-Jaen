@@ -73,7 +73,7 @@ impl Ime {
     pub(super) fn create_message_window(&self) {
         static REGISTERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         // Meltype.exe (TipServer) は、このクラス名で入力スレッドのウィンドウを探す
-        let class = w!("Meltype.Tip.Messages");
+        let class = w!("MeltypeJaen.Tip.Messages");
         let registered = *REGISTERED.get_or_init(|| {
             let wc = WNDCLASSW { lpfnWndProc: Some(message_proc), hInstance: instance(), lpszClassName: class, ..Default::default() };
             unsafe { RegisterClassW(&wc) != 0 }

@@ -22,15 +22,15 @@
 namespace meltype {
 
 // テキストサービスの CLSID (COM のクラス)
-// {417D801B-A9BD-4C26-BD16-356A825A6998}
-inline constexpr CLSID CLSID_TextService = {0x417d801b, 0xa9bd, 0x4c26, {0xbd, 0x16, 0x35, 0x6a, 0x82, 0x5a, 0x69, 0x98}};
+// {6738AEEA-07D1-4F9D-891D-85013C30C4FD}
+inline constexpr CLSID CLSID_TextService = {0x6738aeea, 0x07d1, 0x4f9d, {0x89, 0x1d, 0x85, 0x01, 0x3c, 0x30, 0xc4, 0xfd}};
 
 // 日本語のキーボードとしてのプロファイル
-// {21F643F4-72D5-4946-BF70-0A126AB52D05}
-inline constexpr GUID GUID_Profile = {0x21f643f4, 0x72d5, 0x4946, {0xbf, 0x70, 0x0a, 0x12, 0x6a, 0xb5, 0x2d, 0x05}};
+// {FB907D45-0905-481F-A45A-F155837DBC1B}
+inline constexpr GUID GUID_Profile = {0xfb907d45, 0x0905, 0x481f, {0xa4, 0x5a, 0xf1, 0x55, 0x83, 0x7d, 0xbc, 0x1b}};
 
 inline constexpr LANGID kLangId = MAKELANGID(LANG_JAPANESE, SUBLANG_JAPANESE_JAPAN);
-inline constexpr wchar_t kDisplayName[] = L"Meltype";
+inline constexpr wchar_t kDisplayName[] = L"MeltypeJaen";
 
 extern HINSTANCE g_module;
 
@@ -50,7 +50,7 @@ using MeltypeTipCreateFn = HRESULT(STDAPICALLTYPE*)(HWND stub, ITfTextInputProce
 // impl が stub のウィンドウに PostMessage する: Meltype.exe が {"stale":true} を返した
 inline constexpr UINT kStubImplStale = WM_APP + 1;
 
-// デバッグ用のログ (%LOCALAPPDATA%\Meltype\tip.log、MELTYPE_TIP_LOG=1 のときだけ)
+// デバッグ用のログ (%LOCALAPPDATA%\MeltypeJaen\tip.log、MELTYPEJAEN_TIP_LOG=1 のときだけ)
 void TipLog(const wchar_t* format, ...);
 
 }  // namespace meltype

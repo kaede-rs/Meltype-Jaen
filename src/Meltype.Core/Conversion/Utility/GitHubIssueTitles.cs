@@ -9,7 +9,7 @@ namespace Meltype.Conversion.Utility;
 /// <summary>
 /// GitHub の Issue・Pull Request のタイトルを調べる (#123 を変換したときの候補。issue #291)。
 /// 調べるのは「リポジトリ + 番号」だけで、打った文字は送らない。結果はこのセッションの間だけ覚え、ファイルには書かない。
-/// 変換をあまり待たせないよう、待つのは <see cref="Timeout"/> まで。非公開のリポジトリは環境変数 MELTYPE_GITHUB_TOKEN のトークンで読む。
+/// 変換をあまり待たせないよう、待つのは <see cref="Timeout"/> まで。非公開のリポジトリは環境変数 MELTYPEJAEN_GITHUB_TOKEN のトークンで読む。
 /// </summary>
 internal sealed class GitHubIssueTitles
 {
@@ -102,7 +102,7 @@ internal sealed class GitHubIssueTitles
     private static async Task<string?> FetchFromGitHub(string repository, int number)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repository}/issues/{number}");
-        if (Environment.GetEnvironmentVariable("MELTYPE_GITHUB_TOKEN") is { Length: > 0 } token)
+        if (Environment.GetEnvironmentVariable("MELTYPEJAEN_GITHUB_TOKEN") is { Length: > 0 } token)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await Client.SendAsync(request).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) return null;

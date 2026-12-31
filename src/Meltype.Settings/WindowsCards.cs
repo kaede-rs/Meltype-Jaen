@@ -43,7 +43,7 @@ internal static class WindowsCards
         }
     }
 
-    private static string MeltypeExe => Path.Combine(AppContext.BaseDirectory, "Meltype.exe");
+    private static string MeltypeExe => Path.Combine(AppContext.BaseDirectory, "MeltypeJaen.exe");
 
     // Meltype.exe --exit の終了コード 3 (AppSignal): このフォルダーの Meltype.exe は動いておらず、ほかのフォルダーの Meltype.exe が動いている
     private static string OtherFolderRunning =>

@@ -10,7 +10,7 @@
 param([string]$Source, [switch]$Explain, [switch]$Uninstall)
 
 $ErrorActionPreference = 'Stop'
-$log = Join-Path $env:TEMP 'Meltype-setup-ime.log'
+$log = Join-Path $env:TEMP 'MeltypeJaen-setup-ime.log'
 
 try {
     & {

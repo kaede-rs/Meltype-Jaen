@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 namespace Meltype.UI;
 
 /// <summary>
-/// 設定アプリ (src/Meltype.Settings を NativeAOT でビルドした MeltypeSettings.exe)。Build-Package.ps1 が Meltype.exe と同じフォルダーに置く
-/// (ポータブル版の印 Meltype.portable を同じフォルダーから見て、同じデータフォルダーを使う)。
+/// 設定アプリ (src/Meltype.Settings を NativeAOT でビルドした MeltypeJaenSettings.exe)。Build-Package.ps1 が Meltype.exe と同じフォルダーに置く
+/// (ポータブル版の印 MeltypeJaen.portable を同じフォルダーから見て、同じデータフォルダーを使う)。
 /// </summary>
 internal static class SettingsApp
 {
@@ -17,7 +17,7 @@ internal static class SettingsApp
     /// <summary>設定アプリを起動する。もう開いていれば、起動した設定アプリが、開いている窓を前に出して終わる (Meltype.Settings の RunningWindow)。</summary>
     public static void Open(params string[] arguments)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "MeltypeSettings.exe");
+        var path = Path.Combine(AppContext.BaseDirectory, "MeltypeJaenSettings.exe");
         try
         {
             var start = new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };

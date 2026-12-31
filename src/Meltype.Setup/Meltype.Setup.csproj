@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Windows のインストーラーのエンジン。Build-Package.ps1 が NativeAOT でビルドし、これに中身を付けて setup.exe を作る (MeltypeSetup.exe pack)。
+    Windows のインストーラーのエンジン。Build-Package.ps1 が NativeAOT でビルドし、これに中身を付けて setup.exe を作る (MeltypeJaenSetup.exe pack)。
     インストール先には uninstall.exe として置く。ウィザードの画面は設定アプリ (src/Meltype.Settings) が出す。
       dotnet publish src/Meltype.Setup -c Release -r win-x64
   -->
@@ -11,9 +11,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>MeltypeSetup</AssemblyName>
+    <AssemblyName>MeltypeJaenSetup</AssemblyName>
     <RootNamespace>Meltype.Setup</RootNamespace>
-    <Product>Meltype</Product>
+    <Product>MeltypeJaen</Product>
     <ApplicationIcon>..\..\native\tip\meltype.ico</ApplicationIcon>
     <!-- メッセージボックスを高 DPI でぼやけさせず、今の見た目のボタンで出す -->
     <ApplicationManifest>app.manifest</ApplicationManifest>

@@ -423,7 +423,7 @@ public sealed class Settings
     public bool LogTypedText { get; set; }
 
     [Category("更新"), DisplayName("自動更新"), Platforms(Platform.Windows)]
-    public bool AutoUpdate { get; set; } = true;
+    public bool AutoUpdate { get; set; } = false; // MeltypeJaen: 本家の更新を取りに行かない
 
     [Category("更新"), DisplayName("プレリリース版も含める")]
     public bool UpdatePrerelease { get; set; }

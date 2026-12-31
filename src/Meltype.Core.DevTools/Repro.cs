@@ -9,7 +9,7 @@ namespace Meltype.DevTools;
 /// <summary>
 /// 報告された「打ったもの」を Meltype キーボードで打ってみる (GitHub の bot が誤判定の報告を再現するのに使う)。
 /// アプリと同じく同梱の辞書 (<see cref="Conversion.Engines.EngineConverter"/>) で漢字に変換する。--judge-only なら日本語 / 英語の判定だけ (漢字にしない)。
-/// 同梱の辞書に加えて MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL があれば、Zenzai も使って打った結果を zenzai に出す。
+/// 同梱の辞書に加えて MELTYPEJAEN_ZENZAI_SERVER・MELTYPEJAEN_ZENZAI_MODEL があれば、Zenzai も使って打った結果を zenzai に出す。
 ///   --repro 26niti space --learn "niti → （日）" --context "今月の"
 /// --context は、打つ入力欄のキャレットの前にある文 (変換エンジンに文脈として渡る)。
 /// --learn の手順は、先に別の入力欄で打って確定し、Meltype に学習させる (学習した後で起きる誤変換を再現する。Mozc には覚えさせない: henkan.Keyboard)。
@@ -312,8 +312,8 @@ internal sealed class Henkan
     {
         _judgeOnly = judgeOnly;
         _zenzai = new(() => !judgeOnly &&
-            Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_SERVER") is { Length: > 0 } server &&
-            Environment.GetEnvironmentVariable("MELTYPE_ZENZAI_MODEL") is { Length: > 0 } model
+            Environment.GetEnvironmentVariable("MELTYPEJAEN_ZENZAI_SERVER") is { Length: > 0 } server &&
+            Environment.GetEnvironmentVariable("MELTYPEJAEN_ZENZAI_MODEL") is { Length: > 0 } model
                 ? new Conversion.Engines.ZenzaiConverter(server, model, Conversion.Engines.ZenzaiConverter.ServerRecords(Meltype.Config.AppPaths.DataDirectory))
                 : null);
     }
@@ -322,10 +322,10 @@ internal sealed class Henkan
     private const int ZenzaiTimeoutMs = 30000;
     internal static readonly TimeSpan Budget = TimeSpan.FromSeconds(30);
 
-    /// <summary>MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL の Zenzai (無ければ null)。</summary>
+    /// <summary>MELTYPEJAEN_ZENZAI_SERVER・MELTYPEJAEN_ZENZAI_MODEL の Zenzai (無ければ null)。</summary>
     public Conversion.Engines.ZenzaiConverter? ZenzaiEngine => _zenzai.Value;
 
-    /// <summary>MELTYPE_ZENZAI_SERVER と MELTYPE_ZENZAI_MODEL があるか (ファイルがあるかは <see cref="StartZenzai"/> で確かめる)。</summary>
+    /// <summary>MELTYPEJAEN_ZENZAI_SERVER と MELTYPEJAEN_ZENZAI_MODEL があるか (ファイルがあるかは <see cref="StartZenzai"/> で確かめる)。</summary>
     public bool HasZenzai => _zenzai.Value is not null;
 
     /// <summary>Zenzai の llama-server を起動して、答えられるまで待つ。使えなければその理由、使えれば null。</summary>
@@ -338,7 +338,7 @@ internal sealed class Henkan
     }
 
     /// <summary>
-    /// Zenzai も使って打つ Meltype キーボード (--jht が Mozc だけの結果と並べて出す)。MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL が無いか、
+    /// Zenzai も使って打つ Meltype キーボード (--jht が Mozc だけの結果と並べて出す)。MELTYPEJAEN_ZENZAI_SERVER・MELTYPEJAEN_ZENZAI_MODEL が無いか、
     /// --judge-only なら null。Zenzai が起動しなければ例外にする (Mozc だけの結果を Zenzai の結果として数えないように)。
     /// </summary>
     public Func<TypingHarness.Keyboard>? ZenzaiKeyboard()

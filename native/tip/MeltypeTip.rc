@@ -21,7 +21,7 @@ BEGIN
       VALUE "FileDescription", "Meltype IME (TSF)"
       VALUE "FileVersion", "1.0.0"
       VALUE "LegalCopyright", "Copyright (C) 2026 lnkiai. GPL-3.0-or-later"
-      VALUE "ProductName", "Meltype"
+      VALUE "ProductName", "MeltypeJaen"
       VALUE "ProductVersion", "1.0.0"
     END
   END

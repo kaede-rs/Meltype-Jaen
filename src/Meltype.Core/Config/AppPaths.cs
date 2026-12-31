@@ -6,18 +6,18 @@ namespace Meltype.Config;
 /// <summary>通常版とポータブル版でデータの保存先を切り替える。</summary>
 public static class AppPaths
 {
-    private const string PortableMarker = "Meltype.portable";
+    private const string PortableMarker = "MeltypeJaen.portable";
 
     /// <summary>app フォルダーにポータブル版のマーカーがあれば有効。</summary>
     public static bool IsPortable { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarker));
 
     /// <summary>
-    /// 設定・学習データ・辞書の保存場所。MELTYPE_DATA_DIR は開発時の上書きに使う。
+    /// 設定・学習データ・辞書の保存場所。MELTYPEJAEN_DATA_DIR は開発時の上書きに使う。
     /// ポータブル版は app の隣、通常版は LocalAppData を使う。
     /// </summary>
     public static string DataDirectory { get; } = ResolveDataDirectory(
         IsPortable,
-        Environment.GetEnvironmentVariable("MELTYPE_DATA_DIR"),
+        Environment.GetEnvironmentVariable("MELTYPEJAEN_DATA_DIR"),
         AppContext.BaseDirectory,
         LocalAppData);
 
@@ -31,7 +31,7 @@ public static class AppPaths
             return overrideDirectory;
         if (isPortable)
             return Path.Combine(appBaseDirectory, "data");
-        return Path.Combine(localAppDataDirectory, "Meltype");
+        return Path.Combine(localAppDataDirectory, "MeltypeJaen");
     }
 
     /// <summary>
@@ -53,6 +53,9 @@ public static class AppPaths
     /// <summary>旧名 (AutoIME) の設定・学習データ・ユーザー辞書があれば、新しい保存場所に移す。</summary>
     public static void MigrateFromOldName()
     {
+        // MeltypeJaen: 本家 Meltype / 旧名 AutoIME のデータは引き継がない (同時インストールで競合させない)
+        return;
+#pragma warning disable CS0162
         if (IsPortable) return;
         try
         {
@@ -66,6 +69,7 @@ public static class AppPaths
         {
             Diagnostics.Log.Warn($"旧名 (AutoIME) の設定と学習データを移せませんでした: {ex.Message}");
         }
+#pragma warning restore CS0162
     }
 
     public static string ConfigFile => Path.Combine(DataDirectory, "config.json");

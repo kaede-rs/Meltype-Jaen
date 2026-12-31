@@ -60,7 +60,7 @@ internal sealed class SetupWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         // フォントは Meltype.Settings.csproj が Windows のビルドにだけ入れる
-        FontFamily = new FontFamily("avares://MeltypeSettings/Fonts#Zen Maru Gothic");
+        FontFamily = new FontFamily("avares://MeltypeJaenSettings/Fonts#Zen Maru Gothic");
         Resources.ThemeDictionaries[ThemeVariant.Light] = Palette(dark: false);
         Resources.ThemeDictionaries[ThemeVariant.Dark] = Palette(dark: true);
         // ハイコントラストでは、ピンクにせず FluentAvalonia の色に戻す (置かないと、ハイコントラストが継承するライトの色になる)
@@ -379,7 +379,7 @@ internal sealed class SetupWindow : Window
     {
         var logo = new Image
         {
-            Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeSettings/Assets/logo.png"))),
+            Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeJaenSettings/Assets/logo.png"))),
             Width = 170,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 0, 0, 4),

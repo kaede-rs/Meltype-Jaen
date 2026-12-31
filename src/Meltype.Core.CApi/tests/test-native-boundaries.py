@@ -24,7 +24,7 @@ class NativeBoundaryTests(unittest.TestCase):
         cls.data = tempfile.TemporaryDirectory(prefix="meltype-native-boundaries-")
         cls.addClassCleanup(cls.data.cleanup)
         # 起動時の旧データ移行も避けるため、既に存在する空のディレクトリを渡す。
-        os.environ["MELTYPE_DATA_DIR"] = cls.data.name
+        os.environ["MELTYPEJAEN_DATA_DIR"] = cls.data.name
         data = Path(cls.data.name)
         (data / "config.json").write_text(
             json.dumps({"SpaceAroundEnglish": True, "LiveConversion": False}), encoding="utf-8")

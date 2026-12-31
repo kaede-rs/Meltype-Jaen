@@ -9,7 +9,7 @@ namespace Meltype.Tests;
 
 /// <summary>
 /// 貼り付けのあとのクリップボードの復元。テストは実行者のクリップボードを実際に書き換えるので、
-/// 専用の環境 (GitHub Actions の Windows ランナー、または MELTYPE_CLIPBOARD_TESTS=1) でだけ動かす。
+/// 専用の環境 (GitHub Actions の Windows ランナー、または MELTYPEJAEN_CLIPBOARD_TESTS=1) でだけ動かす。
 /// 普段の Windows でテストを流してもコピーしていた中身を失わないようにするため。
 /// </summary>
 public static class ClipboardRestoreTests
@@ -32,8 +32,8 @@ public static class ClipboardRestoreTests
 
     private static bool DedicatedEnvironment()
     {
-        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" || Environment.GetEnvironmentVariable("MELTYPE_CLIPBOARD_TESTS") == "1") return true;
-        Console.WriteLine("        クリップボードを使うので、この環境では実行しません (MELTYPE_CLIPBOARD_TESTS=1 で実行)");
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" || Environment.GetEnvironmentVariable("MELTYPEJAEN_CLIPBOARD_TESTS") == "1") return true;
+        Console.WriteLine("        クリップボードを使うので、この環境では実行しません (MELTYPEJAEN_CLIPBOARD_TESTS=1 で実行)");
         return false;
     }
 

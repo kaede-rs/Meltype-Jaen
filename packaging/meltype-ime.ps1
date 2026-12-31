@@ -8,7 +8,7 @@
 # IME の登録は PC 全体の設定なので、ここだけ管理者権限を求める (UAC の確認が出る)。
 # 「言語と地域」のキーボードの一覧に足すのは、ふつうの権限で (今のユーザーの設定なので)。
 
-$MeltypeImeTip = '0411:{417D801B-A9BD-4C26-BD16-356A825A6998}{21F643F4-72D5-4946-BF70-0A126AB52D05}'
+$MeltypeImeTip = '0411:{6738AEEA-07D1-4F9D-891D-85013C30C4FD}{FB907D45-0905-481F-A45A-F155837DBC1B}'
 
 # 64 ビットの Program Files (32 ビットの PowerShell から動かしても、64 ビットの方を使う)。
 # 管理者として動かす Register-Tip.ps1 は、32 ビットの PowerShell で動いても 64 ビットの場所と regsvr32 を使う。
@@ -28,14 +28,14 @@ function Get-MeltypeImeArchitectures {
 }
 
 function Test-MeltypeImeRegistered {
-    return Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\CTF\TIP\{417D801B-A9BD-4C26-BD16-356A825A6998}'
+    return Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\CTF\TIP\{6738AEEA-07D1-4F9D-891D-85013C30C4FD}'
 }
 
 # DLL の登録 (InprocServer32) が 64 ビット・32 ビットの両方にあり、その DLL があるか。
 # TIP のキーだけ残り、これが無いことがある (セキュリティソフトが登録を途中で止めたとき)
 function Test-MeltypeImeServer {
     foreach ($view in [Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32) {
-        $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $view).OpenSubKey('SOFTWARE\Classes\CLSID\{417D801B-A9BD-4C26-BD16-356A825A6998}\InprocServer32')
+        $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $view).OpenSubKey('SOFTWARE\Classes\CLSID\{6738AEEA-07D1-4F9D-891D-85013C30C4FD}\InprocServer32')
         if (-not $key) { return $false }
         try { $dll = $key.GetValue('') }
         finally { $key.Dispose() }
@@ -52,7 +52,7 @@ $MeltypeImeElevatedCommand = {
     try {
         if ($Mode -eq 'Unregister') {
             $programFiles = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64).OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion').GetValue('ProgramFilesDir')
-            & (Join-Path $programFiles 'Meltype\tip\Register-Tip.ps1') -Unregister
+            & (Join-Path $programFiles 'MeltypeJaen\tip\Register-Tip.ps1') -Unregister
         }
         elseif ($Mode -eq 'Register') {
             & (Join-Path $Source 'Register-Tip.ps1') -Source $Source
@@ -110,7 +110,7 @@ function Add-MeltypeImeToLanguageList {
 function Remove-MeltypeImeFromLanguageList {
     # 既定の入力方式が Meltype のままなら、決めていない状態に戻す
     $override = Get-WinDefaultInputMethodOverride -ErrorAction SilentlyContinue
-    if ("$($override | Out-String)" -match '417D801B-A9BD-4C26-BD16-356A825A6998') { Set-WinDefaultInputMethodOverride }
+    if ("$($override | Out-String)" -match '6738AEEA-07D1-4F9D-891D-85013C30C4FD') { Set-WinDefaultInputMethodOverride }
     Invoke-InstallLayoutOrTip -Uninstall
 }
 
@@ -127,12 +127,12 @@ function Test-MeltypeImeCurrent([string]$Source) {
     # 途中で止まった登録は、DLL が同じでも登録し直す
     if (-not (Test-MeltypeImeServer)) { return $false }
     # 登録を外すときに使うスクリプト (Program Files に置いたもの) も同じか (DLL が同じでも、スクリプトを直したら置き直す)
-    $installedScript = Join-Path $MeltypeProgramFiles 'Meltype\tip\Register-Tip.ps1'
+    $installedScript = Join-Path $MeltypeProgramFiles 'MeltypeJaen\tip\Register-Tip.ps1'
     $newScript = Join-Path $Source 'Register-Tip.ps1'
     if (-not (Test-Path -LiteralPath $installedScript) -or -not (Test-Path -LiteralPath $newScript)) { return $false }
     if ((Get-Sha256 $installedScript) -ne (Get-Sha256 $newScript)) { return $false }
     foreach ($arch in Get-MeltypeImeArchitectures) {
-        $installed = Join-Path $MeltypeProgramFiles "Meltype\tip\$arch\MeltypeTip.dll"
+        $installed = Join-Path $MeltypeProgramFiles "MeltypeJaen\tip\$arch\MeltypeTip.dll"
         $new = Join-Path $Source "$arch\MeltypeTip.dll"
         if (-not (Test-Path -LiteralPath $installed) -or -not (Test-Path -LiteralPath $new)) { return $false }
         # 署名する前の中身のハッシュがあれば、それで比べる (署名した DLL は、中身が同じでも毎回違うファイルになる)
@@ -149,7 +149,7 @@ function Test-MeltypeImeCurrent([string]$Source) {
     foreach ($arch in Get-MeltypeImeArchitectures) {
         # stub がロードする impl (Register-Tip.ps1 が impl\<署名前のバイナリの SHA-256>\MeltypeTipImpl.dll に配置する)
         $implHash = Read-HashFile (Join-Path $Source "$arch\MeltypeTipImpl.dll.sha256")
-        $folder = Join-Path $MeltypeProgramFiles "Meltype\tip\$arch"
+        $folder = Join-Path $MeltypeProgramFiles "MeltypeJaen\tip\$arch"
         if (-not $implHash -or $implHash -ne (Read-HashFile (Join-Path $folder 'MeltypeTipImpl.dll.sha256'))) { return $false }
         if (-not (Test-Path -LiteralPath (Join-Path $folder "impl\$implHash\MeltypeTipImpl.dll"))) { return $false }
     }
@@ -209,9 +209,9 @@ function Install-MeltypeIme([string]$Source, [switch]$Explain) {
 function Uninstall-MeltypeIme([switch]$Explain) {
     try { Remove-MeltypeImeFromLanguageList } catch { }
     # 1.6.0 以前の Meltype が、登録を断った記録 (ImeDeclined) を置いていた
-    Remove-Item -LiteralPath 'HKCU:\Software\Meltype' -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath 'HKCU:\Software\MeltypeJaen' -Recurse -Force -ErrorAction SilentlyContinue
     if (-not (Test-MeltypeImeRegistered)) { return $true }
-    $register = Join-Path $MeltypeProgramFiles 'Meltype\tip\Register-Tip.ps1'
+    $register = Join-Path $MeltypeProgramFiles 'MeltypeJaen\tip\Register-Tip.ps1'
     # Program Files 側のスクリプトが無くても、ユーザーのインストール先から昇格しては実行しない。
     if (-not (Test-Path -LiteralPath $register -PathType Leaf)) {
         Write-Host 'Program Files に登録解除用のスクリプトがないため、PC 全体の登録を残します。'

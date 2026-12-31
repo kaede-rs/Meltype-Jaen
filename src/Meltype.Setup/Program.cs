@@ -12,7 +12,7 @@ namespace Meltype.Setup;
 ///   setup.exe /SILENT            進み具合の窓だけ (これも設定アプリが出す)
 ///   setup.exe /VERYSILENT        画面を出さずにここで入れる (自動更新・winget)
 ///   uninstall.exe /UNINSTALL     アンインストール (画面は設定アプリが出す。/VERYSILENT なら画面を出さずに外す。データは残す)
-///   MeltypeSetup.exe pack &lt;setup.exe&gt; &lt;フォルダーかファイル&gt;...   setup.exe を作る (Build-Package.ps1)
+///   MeltypeJaenSetup.exe pack &lt;setup.exe&gt; &lt;フォルダーかファイル&gt;...   setup.exe を作る (Build-Package.ps1)
 /// 終了コードは 0: 終えた・1: 失敗した・2: 取りやめた。
 /// </summary>
 internal static partial class Program

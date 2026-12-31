@@ -10,7 +10,7 @@ namespace Meltype.Config;
 /// <summary>
 /// このフォルダーの Meltype.exe・設定アプリのプロセスを探す。インストール版とポータブル版 (別のフォルダーのポータブル版どうしも) は
 /// データフォルダーが違うので、ほかのフォルダーのプロセスを操作しない。
-/// Meltype.exe は多重起動の防止 (Local\Meltype.SingleInstance) をフォルダーをまたいで共有するので、動いているのはどこか 1 つのフォルダーの Meltype.exe だけ。
+/// Meltype.exe は多重起動の防止 (Local\MeltypeJaen.SingleInstance) をフォルダーをまたいで共有するので、動いているのはどこか 1 つのフォルダーの Meltype.exe だけ。
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class WindowsAppProcesses
@@ -32,7 +32,7 @@ public static class WindowsAppProcesses
         {
             for (var window = FindWindowEx(IntPtr.Zero, IntPtr.Zero, null, SignalCaption); window != IntPtr.Zero; window = FindWindowEx(IntPtr.Zero, window, null, SignalCaption))
             {
-                if (GetWindowThreadProcessId(window, out var id) != 0 && InThisFolder((int)id, "Meltype.exe")) return window;
+                if (GetWindowThreadProcessId(window, out var id) != 0 && InThisFolder((int)id, "MeltypeJaen.exe")) return window;
             }
             if (deadline.Elapsed >= wait || !MeltypeStartingHere()) return IntPtr.Zero;
             Thread.Sleep(100);
@@ -48,10 +48,10 @@ public static class WindowsAppProcesses
     // 多重起動の防止で終わるプロセス (ほかのフォルダーの Meltype.exe が動いているとき) は、終わるまで数えられる
     private static bool MeltypeStartingHere()
     {
-        var processes = Process.GetProcessesByName("Meltype");
+        var processes = Process.GetProcessesByName("MeltypeJaen");
         try
         {
-            return processes.Any(p => p.Id != Environment.ProcessId && InThisFolder(p.Id, "Meltype.exe"));
+            return processes.Any(p => p.Id != Environment.ProcessId && InThisFolder(p.Id, "MeltypeJaen.exe"));
         }
         finally
         {

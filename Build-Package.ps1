@@ -72,7 +72,7 @@ $dotnetRoot = Split-Path -Parent (Get-Command dotnet).Source
 $runtime = Join-Path $app 'dotnet'
 $version = $null
 # setup.exe と uninstall.exe の元になるインストーラーエンジン (通常版のみ)
-$engine = Join-Path $stage 'MeltypeSetup.exe'
+$engine = Join-Path $stage 'MeltypeJaenSetup.exe'
 
 # 通常版・ポータブル版の最終配置で、同梱ランタイムを使って自己診断する。
 function Invoke-SelfTest([string]$label, [string]$executable) {
@@ -95,7 +95,7 @@ function Invoke-SelfTest([string]$label, [string]$executable) {
 
 if ($Portable -and $ReuseBuild) {
     $baseApp = Join-Path $dist 'Meltype\app'
-    if (-not (Test-Path -LiteralPath (Join-Path $baseApp 'Meltype.exe'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $baseApp 'MeltypeJaen.exe'))) {
         throw '再利用できる通常版のビルドがありません。先に Build-Package.ps1 を実行してください。'
     }
     New-Item -ItemType Directory -Force -Path $app | Out-Null
@@ -113,7 +113,7 @@ if ($Portable -and $ReuseBuild) {
 else {
 if ($reuse) {
     # -Step Build で作った app をそのまま使う
-    if (-not (Test-Path -LiteralPath (Join-Path $app 'Meltype.exe'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $app 'MeltypeJaen.exe'))) {
         throw '通常版のビルドがありません。先に Build-Package.ps1 -Step Build を実行してください。'
     }
     $version = (Get-ChildItem (Join-Path $runtime 'shared\Microsoft.NETCore.App') -Directory | Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name
@@ -124,7 +124,7 @@ dotnet publish (Join-Path $root 'src\Meltype.Windows\Meltype.Windows.csproj') -c
 if ($LASTEXITCODE -ne 0) { throw "ビルドに失敗しました (exit code $LASTEXITCODE)。" }
 
 # 設定アプリ (src\Meltype.Settings) は NativeAOT でビルドし、同梱の .NET ランタイムに依存させない (ランタイムは下で Meltype.exe が使うものだけに削るため)。
-# Meltype.portable とデータフォルダーを共有するため、Meltype.exe と同じ場所に配置する。
+# MeltypeJaen.portable とデータフォルダーを共有するため、Meltype.exe と同じ場所に配置する。
 dotnet publish (Join-Path $root 'src\Meltype.Settings\Meltype.Settings.csproj') -c Release -r win-x64 -o $app -p:DebugType=none '-warnaserror:NU1903,NU1904'
 if ($LASTEXITCODE -ne 0) { throw "設定アプリのビルドに失敗しました (exit code $LASTEXITCODE)。" }
 
@@ -221,7 +221,7 @@ foreach ($file in Get-ChildItem (Join-Path $runtime 'shared') -Recurse -File) {
     }
 }
 Update-DepsJson
-$loaded = Invoke-SelfTest '参照をたどって削った後' (Join-Path $app 'Meltype.exe')
+$loaded = Invoke-SelfTest '参照をたどって削った後' (Join-Path $app 'MeltypeJaen.exe')
 
 # 2. 自己診断で未ロードの大容量アセンブリを削減
 foreach ($file in Get-ChildItem (Join-Path $runtime 'shared') -Recurse -Filter '*.dll') {
@@ -234,7 +234,7 @@ foreach ($file in Get-ChildItem (Join-Path $runtime 'shared') -Recurse -Filter '
     }
 }
 Update-DepsJson
-Invoke-SelfTest '読み込まれない部品も削った後' (Join-Path $app 'Meltype.exe') | Out-Null
+Invoke-SelfTest '読み込まれない部品も削った後' (Join-Path $app 'MeltypeJaen.exe') | Out-Null
 
 # Meltype IME (TSF DLL) の同梱。ポータブル版は対象外。
 $tip = Join-Path $app 'tip'
@@ -248,7 +248,7 @@ if (-not $Portable) {
     Copy-Item -LiteralPath (Join-Path $root 'native\tip\Register-Tip.ps1') -Destination $tip
     # IME の同梱元バージョンを記録し、「ばーじょん」の変換候補に使用する。
     # バージョン変更だけで DLL の再登録が発生しないよう、DLL には埋め込まない (MeltypeTip.rc)。
-    [IO.File]::WriteAllText((Join-Path $tip 'version.txt'), (Get-Item -LiteralPath (Join-Path $app 'Meltype.exe')).VersionInfo.ProductVersion)
+    [IO.File]::WriteAllText((Join-Path $tip 'version.txt'), (Get-Item -LiteralPath (Join-Path $app 'MeltypeJaen.exe')).VersionInfo.ProductVersion)
     Copy-Item -LiteralPath (Join-Path $root 'packaging\meltype-ime.ps1'), (Join-Path $root 'packaging\setup-ime.ps1') -Destination $app
 }
 }
@@ -259,7 +259,7 @@ if ($Step -eq 'Build') {
 
 # アプリ本体・設定アプリ・Mozc・IME DLL・インストーラーエンジンに署名する。
 if ($Step -in 'All', 'Sign') {
-    Invoke-Sign (@(@('Meltype.exe', 'Meltype.dll', 'Meltype.Core.dll', 'MeltypeSettings.exe') | ForEach-Object { Join-Path $app $_ }) +
+    Invoke-Sign (@(@('MeltypeJaen.exe', 'Meltype.dll', 'Meltype.Core.dll', 'MeltypeJaenSettings.exe') | ForEach-Object { Join-Path $app $_ }) +
         @(Get-MeltypeImeDlls) + @($engine) | Where-Object { Test-Path -LiteralPath $_ })
 }
 if ($Step -eq 'Sign') {
@@ -269,7 +269,7 @@ if ($Step -eq 'Sign') {
 }
 
 if ($Portable) {
-    [IO.File]::WriteAllText((Join-Path $app 'Meltype.portable'), 'portable', [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText((Join-Path $app 'MeltypeJaen.portable'), 'portable', [Text.Encoding]::ASCII)
     # ポータブル版は ZIP の直下にアプリ一式を配置する。
     Copy-Item -Path (Join-Path $app '*') -Destination $stage -Recurse -Force
     Remove-Item -LiteralPath $app -Recurse -Force
@@ -285,7 +285,7 @@ Remove-Item -LiteralPath (Join-Path $dist 'selftest.txt') -ErrorAction SilentlyC
 
 if ($Portable) {
     # 配布時の配置で自己診断し、ポータブル版のデータ保存先も確認する。
-    Invoke-SelfTest 'ポータブル版の最終配置' (Join-Path $stage 'Meltype.exe') | Out-Null
+    Invoke-SelfTest 'ポータブル版の最終配置' (Join-Path $stage 'MeltypeJaen.exe') | Out-Null
     # 自己診断で生成されたデータを配布物から除外する。
     Remove-Item -LiteralPath (Join-Path $stage 'data') -Recurse -Force -ErrorAction SilentlyContinue
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force

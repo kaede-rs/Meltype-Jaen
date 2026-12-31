@@ -212,7 +212,7 @@ internal sealed class MainWindow : Window
         // 入力欄にフォーカスを戻さない: 戻すと、fcitx5 では変換中の文字が、消した後の入力欄に確定する
         var clear = SettingEditors.Button("入力をクリア", text.Clear);
         header.Children.Add(Dock(clear, Avalonia.Controls.Dock.Right));
-        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeSettings/Assets/icon.png"))), Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
+        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeJaenSettings/Assets/icon.png"))), Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
         var heading = Pages.Heading("入力プレビュー");
         heading.VerticalAlignment = VerticalAlignment.Center;
         var note = Pages.Hint(Note);
@@ -230,7 +230,7 @@ internal sealed class MainWindow : Window
     /// <summary>左の一覧の上の、ロゴと名前。</summary>
     private static StackPanel Brand()
     {
-        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeSettings/Assets/icon.png"))), Width = 28, Height = 28 };
+        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeJaenSettings/Assets/icon.png"))), Width = 28, Height = 28 };
         var name = new TextBlock { Text = "Meltype", FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         return new StackPanel
         {

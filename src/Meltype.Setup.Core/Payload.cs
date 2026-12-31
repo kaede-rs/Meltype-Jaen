@@ -17,7 +17,7 @@ namespace Meltype.Setup;
 public sealed record PayloadInfo(string Version, long Size, bool HasIme, IReadOnlyList<(string Name, long Size)> Parts);
 
 /// <summary>
-/// setup.exe の中身。setup.exe は、エンジン (MeltypeSetup.exe) の後ろに、インストールするファイルを tar にして Brotli で圧縮したものと、
+/// setup.exe の中身。setup.exe は、エンジン (MeltypeJaenSetup.exe) の後ろに、インストールするファイルを tar にして Brotli で圧縮したものと、
 /// 末尾の 16 バイト (印と、中身の始まりの位置) を付けたもの。Authenticode の署名は、その後ろの証明書のテーブルに入る (署名しても中身の位置は変わらない)。
 /// 中身の順は、情報 (<see cref="PayloadInfo"/>) → ウィザードの画面に要るファイル (<see cref="WizardFiles"/>) → 残りのファイル。
 /// 圧縮したまま先頭から順にしか読めないので、ウィザードを出すときは先頭のファイルだけを展開する。1 つの <see cref="Payload"/> は 1 回だけ読める。
@@ -28,7 +28,7 @@ public sealed class Payload : IDisposable
     /// ウィザードの画面 (設定アプリの --setup) を動かすのに要るファイル。設定アプリと、その描画に使う DLL (SkiaSharp・HarfBuzzSharp・ANGLE)。
     /// ウィザードの「ライセンス」で開く LICENSE.txt も入れる。Avalonia の版を上げて DLL が変わったら、ここも変える (無ければ作るときに止まる)。
     /// </summary>
-    public static readonly string[] WizardFiles = ["MeltypeSettings.exe", "libSkiaSharp.dll", "libHarfBuzzSharp.dll", "av_libglesv2.dll", "LICENSE.txt"];
+    public static readonly string[] WizardFiles = ["MeltypeJaenSettings.exe", "libSkiaSharp.dll", "libHarfBuzzSharp.dll", "av_libglesv2.dll", "LICENSE.txt"];
 
     /// <summary>エンジン自身をインストール先に置く名前。「設定 → アプリ」のアンインストールは、これを /UNINSTALL で実行する。</summary>
     public const string Uninstaller = "uninstall.exe";
@@ -153,7 +153,7 @@ public sealed class Payload : IDisposable
         files.Add(Uninstaller, engine);
         var missing = WizardFiles.Where(name => !files.ContainsKey(name)).ToList();
         if (missing.Count > 0) throw new FileNotFoundException($"ウィザードの画面に要るファイルがありません: {string.Join(", ", missing)}");
-        var meltype = files.GetValueOrDefault("Meltype.exe") ?? throw new FileNotFoundException("Meltype.exe がありません。");
+        var meltype = files.GetValueOrDefault("MeltypeJaen.exe") ?? throw new FileNotFoundException("Meltype.exe がありません。");
         var version = FileVersionInfo.GetVersionInfo(meltype).ProductVersion ?? throw new InvalidDataException("Meltype.exe に版がありません。");
         // setup-ime.ps1 は、tip フォルダー (Meltype IME の DLL) と一緒に Build-Package.ps1 が置く
         var hasIme = files.ContainsKey("setup-ime.ps1") && files.Keys.Any(name => name.StartsWith("tip/", StringComparison.Ordinal));

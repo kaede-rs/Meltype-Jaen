@@ -327,7 +327,7 @@ pub(crate) fn composition_and_focus(env: &Env, checks: &mut Checks) -> (ITfDocum
     let notify_settings_changed = || {
         // ほかのアプリの Meltype IME も同じクラスのウィンドウを持つので、このスレッドのものだけに送る
         let mut messages = None;
-        while let Ok(found) = unsafe { FindWindowExW(Some(HWND_MESSAGE), messages, w!("Meltype.Tip.Messages"), None) } {
+        while let Ok(found) = unsafe { FindWindowExW(Some(HWND_MESSAGE), messages, w!("MeltypeJaen.Tip.Messages"), None) } {
             if unsafe { GetWindowThreadProcessId(found, None) } == unsafe { GetCurrentThreadId() } {
                 unsafe { SendMessageW(found, WM_APP + 4, None, None) };
             }

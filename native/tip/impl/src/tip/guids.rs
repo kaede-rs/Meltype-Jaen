@@ -6,8 +6,8 @@
 use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 use windows::core::GUID;
 
-/// テキストサービスの CLSID {417D801B-A9BD-4C26-BD16-356A825A6998}
-pub const CLSID_TEXT_SERVICE: GUID = GUID::from_u128(0x417d801b_a9bd_4c26_bd16_356a825a6998);
+/// テキストサービスの CLSID {6738AEEA-07D1-4F9D-891D-85013C30C4FD}
+pub const CLSID_TEXT_SERVICE: GUID = GUID::from_u128(0x6738aeea_07d1_4f9d_891d_85013c30c4fd);
 
 /// stub と impl の ABI の版 (kStubImplAbi)。MeltypeTipCreate のシグネチャ・STUB_IMPL_STALE を変えたら上げる
 pub const STUB_IMPL_ABI: u32 = 1;

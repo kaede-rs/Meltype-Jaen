@@ -45,7 +45,7 @@ internal static class HeadingBand
             HorizontalAlignment = HorizontalAlignment.Center,
             Children =
             {
-                new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeSettings/Assets/logo.png"))), Width = 220, Margin = new Thickness(0, 0, 0, 8) },
+                new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://MeltypeJaenSettings/Assets/logo.png"))), Width = 220, Margin = new Thickness(0, 0, 0, 8) },
                 new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center },
                 new TextBlock { Text = intro, Classes = { "hint" }, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) },
             },

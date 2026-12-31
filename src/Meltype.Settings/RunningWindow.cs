@@ -48,10 +48,10 @@ internal static partial class RunningWindow
         var deadline = Stopwatch.StartNew();
         while (true)
         {
-            var processes = Process.GetProcessesByName("MeltypeSettings");
+            var processes = Process.GetProcessesByName("MeltypeJaenSettings");
             try
             {
-                var earlier = processes.Where(p => p.SessionId == self.SessionId && WindowsAppProcesses.InThisFolder(p.Id, "MeltypeSettings.exe") && StartedBefore(p, self)).ToList();
+                var earlier = processes.Where(p => p.SessionId == self.SessionId && WindowsAppProcesses.InThisFolder(p.Id, "MeltypeJaenSettings.exe") && StartedBefore(p, self)).ToList();
                 if (earlier.Count == 0) return null;
                 if (earlier.FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero) is { } shown) return shown.MainWindowHandle;
             }

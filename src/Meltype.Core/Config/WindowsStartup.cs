@@ -25,8 +25,8 @@ public static class WindowsStartup
 
     private static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Meltype.lnk");
 
-    // Meltype.exe と設定アプリ (MeltypeSettings.exe) は同じフォルダーにある
-    private static string Executable => Path.Combine(AppContext.BaseDirectory, "Meltype.exe");
+    // Meltype.exe と設定アプリ (MeltypeJaenSettings.exe) は同じフォルダーにある
+    private static string Executable => Path.Combine(AppContext.BaseDirectory, "MeltypeJaen.exe");
 
     /// <summary>登録してあるか。調べるには schtasks.exe を起動して待つので、UI スレッドでは呼ばない。</summary>
     public static bool IsEnabled() => HasLegacyEntry() || TaskExists();

@@ -11,9 +11,9 @@ if (-not $env:GITHUB_ACTIONS) { throw 'このテストはインストール先�
 $repo = Split-Path -Parent $PSScriptRoot
 $powershell = Join-Path ([Environment]::GetFolderPath('Windows')) 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('meltype-install-test-' + [guid]::NewGuid())
-$engine = Join-Path $testRoot 'engine\MeltypeSetup.exe'
+$engine = Join-Path $testRoot 'engine\MeltypeJaenSetup.exe'
 $target = Join-Path $env:LOCALAPPDATA 'Programs\Meltype'
-$exe = Join-Path $target 'Meltype.exe'
+$exe = Join-Path $target 'MeltypeJaen.exe'
 $config = Join-Path $env:LOCALAPPDATA 'Meltype\config.json'
 $log = Join-Path $testRoot 'install.log'
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype'
@@ -44,7 +44,7 @@ function New-Setup([string]$Version) {
     $stage = Join-Path $testRoot "stage-$Version"
     New-Item -ItemType Directory -Path (Join-Path $stage 'app') -Force | Out-Null
     Add-Type -TypeDefinition $dummy.Replace('VERSION', $Version) -OutputAssembly (Join-Path $stage 'app\Meltype.exe') -OutputType WindowsApplication
-    foreach ($file in 'MeltypeSettings.exe', 'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'av_libglesv2.dll') { Set-Content -LiteralPath (Join-Path $stage "app\$file") -Value 'dummy' }
+    foreach ($file in 'MeltypeJaenSettings.exe', 'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'av_libglesv2.dll') { Set-Content -LiteralPath (Join-Path $stage "app\$file") -Value 'dummy' }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination (Join-Path $stage 'LICENSE.txt')
     Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.md') -Destination (Join-Path $stage 'THIRD-PARTY-NOTICES.txt')
     $setup = Join-Path $testRoot "Meltype-$Version-setup.exe"

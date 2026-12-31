@@ -44,8 +44,8 @@ internal static class WindowsDevTools
             {
                 // "前の文字列|打つキー" の形なら、前の文字列をキャレットの前にある確定済みの文字として扱う。
                 var bar = text.IndexOf('|');
-                // MELTYPE_DIRECT=1 なら英数 (直接入力) の状態から打ち始める。
-                var direct = Environment.GetEnvironmentVariable("MELTYPE_DIRECT") == "1";
+                // MELTYPEJAEN_DIRECT=1 なら英数 (直接入力) の状態から打ち始める。
+                var direct = Environment.GetEnvironmentVariable("MELTYPEJAEN_DIRECT") == "1";
                 var keyboard = new TypingHarness.Keyboard(live: true, direct: direct, converter: converter, userDictionary: new Dictionary.UserDictionary(null), translations: translations);
                 if (bar >= 0) keyboard.Host.PrecedingText = text[..bar];
                 foreach (var c in bar >= 0 ? text[(bar + 1)..] : text)

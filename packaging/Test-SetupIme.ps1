@@ -14,7 +14,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'setup-ime.ps1') -Destination $fixture
     $env:TEMP = $testRoot
     $helper = Join-Path $fixture 'meltype-ime.ps1'
-    $log = Join-Path $testRoot 'Meltype-setup-ime.log'
+    $log = Join-Path $testRoot 'MeltypeJaen-setup-ime.log'
     $source = Join-Path $fixture 'tip'
     foreach ($case in @(
         @{ Explain = $false; Result = '$true'; Code = 0 },

@@ -28,7 +28,7 @@ internal static class Program
         if (args.FirstOrDefault() == "--exit") return (int)AppSignal.SendExit();
 
         // フックを二重に掛けると同じ打鍵を二重に保留・再入力してしまうので、多重起動させない。
-        using var mutex = new Mutex(initiallyOwned: true, @"Local\Meltype.SingleInstance", out var createdNew);
+        using var mutex = new Mutex(initiallyOwned: true, @"Local\MeltypeJaen.SingleInstance", out var createdNew);
         if (!createdNew) return 0;
 
         // 学習データは確定のたびに書かず、少し後にまとめて書く。終了・ログオフのときに残りを書く

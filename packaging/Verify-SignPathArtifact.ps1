@@ -23,7 +23,7 @@ function Test-MeltypeSignPathArtifact {
         [Parameter(Mandatory)][string]$SignedDirectory,
         [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$ExpectedCertificateSha256,
         [Parameter(Mandatory)][string]$ReportPath,
-        [string[]]$Targets = @('Meltype.exe', 'Meltype.dll', 'Meltype.Core.dll'),
+        [string[]]$Targets = @('MeltypeJaen.exe', 'Meltype.dll', 'Meltype.Core.dll'),
         [switch]$TrustPinnedTestCertificate
     )
     $report = [ordered]@{ trustPinnedTestCertificate = [bool]$TrustPinnedTestCertificate; verified = $false; files = @(); error = $null }

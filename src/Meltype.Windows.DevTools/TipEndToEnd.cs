@@ -14,8 +14,8 @@ namespace Meltype.DevTools;
 /// </summary>
 internal static class TipEndToEnd
 {
-    private static readonly Guid ClsidTextService = new("417D801B-A9BD-4C26-BD16-356A825A6998");
-    private static readonly Guid ProfileGuid = new("21F643F4-72D5-4946-BF70-0A126AB52D05");
+    private static readonly Guid ClsidTextService = new("6738AEEA-07D1-4F9D-891D-85013C30C4FD");
+    private static readonly Guid ProfileGuid = new("FB907D45-0905-481F-A45A-F155837DBC1B");
     private static readonly Guid ClsidProfiles = new("33C53A50-F456-4884-B049-85FD643ECFED");
 
     [ComImport, Guid("71c6e74c-0f28-11d8-a82a-00065b84435c"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -87,8 +87,8 @@ internal static class TipEndToEnd
         });
         serverThread.SetApartmentState(ApartmentState.STA);
         serverThread.IsBackground = true;
-        // MELTYPE_E2E_EXTERNAL_SERVER=1: このプロセスではサーバーを動かさず、常駐している Meltype.exe につなぐ
-        if (Environment.GetEnvironmentVariable("MELTYPE_E2E_EXTERNAL_SERVER") != "1")
+        // MELTYPEJAEN_E2E_EXTERNAL_SERVER=1: このプロセスではサーバーを動かさず、常駐している Meltype.exe につなぐ
+        if (Environment.GetEnvironmentVariable("MELTYPEJAEN_E2E_EXTERNAL_SERVER") != "1")
         {
             serverThread.Start();
             ready.Wait();
@@ -114,7 +114,7 @@ internal static class TipEndToEnd
                 var manager = (ITfInputProcessorProfileMgr)Activator.CreateInstance(Type.GetTypeFromCLSID(ClsidProfiles)!)!;
                 var clsid = ClsidTextService;
                 var profile = ProfileGuid;
-                var hr = Environment.GetEnvironmentVariable("MELTYPE_E2E_NO_ACTIVATE") == "1" ? 0 :
+                var hr = Environment.GetEnvironmentVariable("MELTYPEJAEN_E2E_NO_ACTIVATE") == "1" ? 0 :
                     manager.ActivateProfile(TF_PROFILETYPE_INPUTPROCESSOR, 0x0411, ref clsid, ref profile, IntPtr.Zero, TF_IPPMF_FORPROCESS | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE);
                 Console.WriteLine($"ActivateProfile: 0x{hr:X8} (入力欄のスレッド {GetCurrentThreadId()}, サーバーのスレッド {serverThreadId})");
                 // 背景のプロセスからは前面に出られないので、Alt を 1 回押したことにしてから前面に出す

@@ -14,7 +14,7 @@ internal static class MeltypeProcesses
     public static void Stop(string app, SetupLog log)
     {
         // 管理者として動いている Meltype はこのプロセスから止められないので、まず終了の合図を送る (学習データを書いてから終わる)
-        var meltype = Path.Combine(app, "Meltype.exe");
+        var meltype = Path.Combine(app, "MeltypeJaen.exe");
         if (File.Exists(meltype))
         {
             try
