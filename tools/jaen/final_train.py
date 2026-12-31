@@ -203,6 +203,10 @@ def main():
                        open(corpus_path, encoding="utf-8") if line.strip()]
         random.Random(SEED).shuffle(corpus_rows)
         picked = corpus_rows[:args.corpus]
+        del corpus_rows
+        for r in picked:
+            r.pop("tokens", None)
+            r.pop("surface", None)
         rows = rows + picked
         if args.corpus_latin_repeat > 1:
             latin = [r for r in picked if "E" in r["labels"]]
@@ -220,6 +224,7 @@ def main():
                  open(extra_path, encoding="utf-8") if line.strip()]
         rows = rows + extra
         print("with extra", len(extra), "total", len(rows), flush=True)
+        del extra
     extractor = DictFeatures(args.dict_features)
     encoded = encode(rows, extractor)
     row_count = len(rows)
