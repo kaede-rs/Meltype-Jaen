@@ -187,6 +187,8 @@ def main():
     parser.add_argument("--corpus", type=int, default=0,
                         help="実コーパスを混ぜる件数")
     parser.add_argument("--corpus-file", default="corpus.jsonl")
+    parser.add_argument("--extra-file", default="",
+                        help="追加学習データ (data/ 配下の jsonl)")
     parser.add_argument("--arch", default="tcn",
                         choices=sorted(ARCHITECTURES))
     parser.add_argument("--corpus-latin-repeat", type=int, default=1,
@@ -212,6 +214,12 @@ def main():
             "\n".join(r["keys"] for r in rows).encode()).hexdigest()
         print("with corpus", args.corpus, "total", len(rows),
               "keys sha256", digest, flush=True)
+    if args.extra_file:
+        extra_path = os.path.join(HERE, "data", args.extra_file)
+        extra = [json.loads(line) for line in
+                 open(extra_path, encoding="utf-8") if line.strip()]
+        rows = rows + extra
+        print("with extra", len(extra), "total", len(rows), flush=True)
     extractor = DictFeatures(args.dict_features)
     encoded = encode(rows, extractor)
     row_count = len(rows)
