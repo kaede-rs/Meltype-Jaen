@@ -167,8 +167,6 @@ public static class Installer
     {
         // 設定アプリは開くと Meltype.exe も起動する (動いていれば何もしない)
         ShellLink.Create(StartMenuShortcut, Path.Combine(AppDirectory, "MeltypeJaenSettings.exe"), Description);
-        // 前の版のスタートメニューの「Meltype の設定」(今は「Meltype」が設定アプリを開く)
-        File.Delete(Path.Combine(Path.GetDirectoryName(StartMenuShortcut)!, "Meltype の設定.lnk"));
     }
 
     private static void Register(string version)

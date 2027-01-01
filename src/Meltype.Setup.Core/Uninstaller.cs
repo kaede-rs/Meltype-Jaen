@@ -37,8 +37,8 @@ public static class Uninstaller
             // Windows の起動時に起動する登録: タスク・スタートアップのフォルダー・Run (Meltype.Core の WindowsStartup が作るもの)
             report.Run(StartupStep, () =>
             {
-                Schtasks(log, "/Delete", "/TN", "Meltype", "/F");
-                using (var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)) run?.DeleteValue("Meltype", throwOnMissingValue: false);
+                Schtasks(log, "/Delete", "/TN", "MeltypeJaen", "/F");
+                using (var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)) run?.DeleteValue("MeltypeJaen", throwOnMissingValue: false);
                 File.Delete(Installer.StartupShortcut);
             });
             report.Run(ShortcutStep, () => File.Delete(Installer.StartMenuShortcut));

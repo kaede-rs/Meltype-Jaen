@@ -19,6 +19,10 @@ $log = Join-Path $testRoot 'install.log'
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MeltypeJaen'
 $innoKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MeltypeJaen_is1'
 $shortcuts = 'Startup', 'Programs' | ForEach-Object { Join-Path ([Environment]::GetFolderPath($_)) 'MeltypeJaen.lnk' }
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+# 本家 Meltype と同じ PC に入れても触らないことの検査用。実在する値は上書き・削除しない
+$upstreamRunValue = $null
+$createdUpstreamRunValue = $false
 
 # 引数があれば (--exit) すぐ終わり、無ければ本物の Meltype のように動き続ける。
 $dummy = @'
@@ -80,6 +84,13 @@ function Get-InstalledVersion { (Get-Item -LiteralPath $exe).VersionInfo.Product
 
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
+    $upstreamRunValue = (Get-Item -LiteralPath $runKey).GetValue('Meltype')
+    if ($null -eq $upstreamRunValue) {
+        $upstreamRunValue = '"C:\Meltype\dummy-upstream.exe"'
+        Set-ItemProperty -LiteralPath $runKey -Name 'Meltype' -Value $upstreamRunValue
+        $createdUpstreamRunValue = $true
+    }
+
     dotnet publish (Join-Path $repo 'src\Meltype.Setup\Meltype.Setup.csproj') -c Release -r win-x64 -o (Split-Path $engine) -p:DebugType=none
     if ($LASTEXITCODE -ne 0) { throw "インストーラーのエンジンをビルドできませんでした (exit code $LASTEXITCODE)。" }
 
@@ -150,6 +161,7 @@ try {
     foreach ($shortcut in $shortcuts) { Assert-True (-not (Test-Path -LiteralPath $shortcut)) "ショートカットが残った: $shortcut" }
     Assert-True (-not (Get-Process MeltypeJaen -ErrorAction SilentlyContinue)) 'Meltype が動いたまま'
     Assert-True (Test-Path -LiteralPath $config) '画面の無いアンインストールで設定が消えた'
+    Assert-True ((Get-Item -LiteralPath $runKey).GetValue('Meltype') -eq $upstreamRunValue) '本家 Meltype の Run 値がアンインストールで消えたか変わった'
     # uninstall.exe は一時フォルダーに移った自分を、終わってから cmd に消させる (数秒待ってから消す)
     $temp = [IO.Path]::GetTempPath()
     for ($i = 0; $i -lt 30 -and (Get-ChildItem -LiteralPath $temp -Directory -Filter 'Meltype-uninstall-*'); $i++) { Start-Sleep -Milliseconds 500 }
@@ -157,6 +169,10 @@ try {
     Write-Host 'PASS: アンインストール'
 }
 finally {
+    # 検査用に置いた本家の Run 値だけ片付ける (実在した値は残す)
+    if ($createdUpstreamRunValue -and (Get-Item -LiteralPath $runKey).GetValue('Meltype') -eq $upstreamRunValue) {
+        Remove-ItemProperty -LiteralPath $runKey -Name 'Meltype' -ErrorAction SilentlyContinue
+    }
     Get-Process MeltypeJaen -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

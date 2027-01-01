@@ -19,11 +19,11 @@ namespace Meltype.Config;
 public static class WindowsStartup
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Meltype";
+    private const string ValueName = "MeltypeJaen";
     /// <summary>タスク スケジューラのタスクの名前 (アンインストールで消す: Meltype.Setup.Core の Uninstaller と合わせる)。</summary>
-    internal const string TaskName = "Meltype";
+    internal const string TaskName = "MeltypeJaen";
 
-    private static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Meltype.lnk");
+    private static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "MeltypeJaen.lnk");
 
     // Meltype.exe と設定アプリ (MeltypeJaenSettings.exe) は同じフォルダーにある
     private static string Executable => Path.Combine(AppContext.BaseDirectory, "MeltypeJaen.exe");
