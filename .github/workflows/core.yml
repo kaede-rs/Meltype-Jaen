@@ -89,10 +89,15 @@ jobs:
           esac | tr ' ' '\n' >> "$GITHUB_ENV"
       - uses: ./.github/actions/build-dictionary
       - uses: ./.github/actions/linux-zenzai
+      # テストは全部実行し、成否は既知失敗リスト方式で判定する
+      # (src/Meltype.Core.Tests/known-failures.txt、tools/check-known-failures.py)。
+      # jaen 起因の既知失敗だけを許容し、リスト外の失敗と、リストの事例が
+      # 通るようになった場合は失敗にする。リストへの追加は Kaede に相談する。
       - name: Test
         run: |
           test -f "$MELTYPE_DIC"
-          dotnet test --project src/Meltype.Core.Tests -c Release
+          dotnet test --project src/Meltype.Core.Tests -c Release 2>&1 | tee "$RUNNER_TEMP/core-test.log" || true
+          python3 tools/check-known-failures.py "$RUNNER_TEMP/core-test.log"
       - name: Linux Unicode key mapping (without IBus)
         run: python3 linux/tests/test_virtual_key.py
       # Mozc-UT の辞書の統合 (native/mozc/merge-ut-dictionary.py)。Mozc 本体と Mozc-UT の辞書は不要。

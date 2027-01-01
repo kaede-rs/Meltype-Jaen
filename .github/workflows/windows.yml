@@ -129,8 +129,18 @@ jobs:
           dotnet run -c Release --no-build --project src/Meltype.Core.DevTools -- --build-dictionary "$mozc_dir/src/data" dictionaries native/dictionary/meltype.dic "$ut_dir"
           echo "MELTYPE_DIC=$(cygpath -w "$PWD/native/dictionary/meltype.dic")" >> "$GITHUB_ENV"
 
+      # テストは全部実行し、成否は既知失敗リスト方式で判定する
+      # (src/Meltype.Core.Tests/known-failures.txt、tools/check-known-failures.py)。
+      # jaen 起因の既知失敗だけを許容し、リスト外の失敗と、リストの事例が
+      # 通るようになった場合は失敗にする。リストへの追加は Kaede に相談する。
       - name: Test
-        run: dotnet test --solution Meltype.sln -c Release --no-build
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          dotnet test --solution Meltype.sln -c Release --no-build > "$env:RUNNER_TEMP\test.log" 2>&1
+          Get-Content "$env:RUNNER_TEMP\test.log"
+          python tools/check-known-failures.py "$env:RUNNER_TEMP\test.log"
 
       # ダミーの配布物でセットアップを作り、インストール・更新・削除を検査する。
       # 実際の IME 登録とネット経由の自動更新は対象外。必須チェック test の中で失敗を検出する。

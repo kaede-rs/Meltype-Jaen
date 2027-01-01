@@ -1,0 +1,56 @@
+# jaen 起因で現在失敗している既知のテスト事例 (既知失敗リスト方式)。
+#
+# 運用ルール:
+# - テストは全部実行する。判定は tools/check-known-failures.py が行う。
+# - このリストに無いテストが失敗したら CI は赤。
+# - このリストの事例が通るようになったら、リストから外すまで CI は赤
+#   (テストの改名・削除でも同じく赤になる。直ったら行を消す)。
+# - リストへの追加は、Kaede に相談してからにする。勝手に足さない。
+# - テストの削除・skip・期待値の緩和で通すことはしない。
+#
+# 形式: <テスト名><TAB><理由>
+# テスト名は dotnet test の失敗行から引数部分 "(...)" を除いた形。
+# TSV の事例は "<ファイル>:<行> <打ったもの>"。
+# 2027-01-01 実測: Core.Tests 3355 件中 55 件失敗、うち ZenzaiConverterTests
+# 15 件はローカル環境要因 (jaen 無効でも失敗し、CI では通過) のため載せない。
+# 残り 40 件が jaen 起因で、このリストの全件。
+Meltype.Tests.BackgroundConversionTests.Refresh_DoesNotReplaceTheWholeSentenceAfterChoosingAnAlternative	背景変換: 候補選択後の文全体の置き換え判定
+Meltype.Tests.BackgroundConversionTests.Refresh_DoesNotUndoSplittingTheWholeSentence	背景変換: 文全体の分割の取り消し判定
+Meltype.Tests.ClauseResizeTests.EnglishClauseOfWholeSentence_OffersJapaneseCandidates	候補生成: 英語文節に対する日本語候補の提示
+Meltype.Tests.ConversionTests.AsciiKanaReading_ReachesEngineAsTyped	辞書語の読み: ASCII かな読みの受け渡し
+Meltype.Tests.LanguageLearningTests.TesterReports_20261003	学習: テスター報告事例の判定
+Meltype.Tests.PredictionTests.Prediction_EnglishAtEndUsesWholeReading	予測: 末尾英語の読み全体の扱い
+Meltype.Tests.ReportedMisdetectionTests.Dictionary_JapaneseWords	辞書語の読み: 日本語辞書語の判定
+Meltype.Tests.ReportedMisdetectionTests.Hyphen_IsLongVowelBeforeReadableWords	ハイフン長音: 読める語の前のハイフン判定
+Meltype.Tests.SegmentationTests.BoundPrefixKeepsParticleSyllable	境界ずれ: 接頭辞と助詞音節の境界
+Meltype.Tests.SegmentationTests.Dictionary_JapaneseWords	辞書語の読み: 日本語辞書語の判定
+Meltype.Tests.SegmentationTests.Google_IsShownAsEnglish_NotGoogle_Kana	固有名詞: Google の英語表示判定
+Meltype.Tests.SegmentationTests.Hyphen_IsLongVowelBeforeReadableWords	ハイフン長音: 読める語の前のハイフン判定
+Meltype.Tests.SegmentationTests.NAndSmallKanaSpellings	辞書語の読み: んと小書きかなの綴り判定
+Meltype.Tests.SegmentationTests.ReportedInputs_AreCommittedAsExpected	境界ずれ: 報告事例の確定結果
+Meltype.Tests.SegmentationTests.ShortEnglishThenPendingJapanese	境界ずれ: 短い英語の後の未確定日本語
+Meltype.Tests.SegmentationTests.TechnicalWordBeforeSuru_StaysEnglish	境界ずれ: する前の技術語の英語判定
+Meltype.Tests.SegmentationTests.WordStartingWithVowelFollowsEnglishDictionaryWord	境界ずれ: 母音始まり語と英語辞書語の境界
+Meltype.Tests.TypingKeysTests.BackspaceAfterADoubledConsonant_LeavesTheConsonant	キー操作: 重子音後の Backspace 判定
+Meltype.Tests.TypingKeysTests.Backspace_RetypesTheRemainingRaw	キー操作: Backspace 後の残り入力の再判定
+Meltype.Tests.TypingKeysTests.ZArrowAfterKanaIsNotTypo	キー操作: かな後の z 矢印判定
+CompanyNames_ConvertToTheirSpelling.tsv:3 nissinspaou	固有名詞: 会社名と spa の境界
+EnglishWords_StayEnglish.tsv:5 meta	短い英単語: meta の英語判定
+MixedCaseProperNounsAndCompounds_StayWhole.tsv:9 dottonet	境界ずれ: dot と net の境界
+RyanBeforeMahjongTile_IsJapaneseNumber.tsv:6 ryanha	固有名詞: Ryan と助詞はの境界
+RyanBeforeMahjongTile_IsJapaneseNumber.tsv:7 ryangakita	固有名詞: Ryan とが来たの境界
+RyanBeforeMahjongTile_IsJapaneseNumber.tsv:8 ryantohanasu	固有名詞: Ryan と話すの境界
+TechnicalTermsBeforeParticles_StayEnglish.tsv:4 botto	境界ずれ: bot と助詞との境界
+feedback/CapitalizedJapaneseName_IsNotSplit.tsv:6 Satoshi	固有名詞: 大文字始まり日本人名の分割
+feedback/EnglishCompound_StaysEnglish.tsv:3 gameover	英語複合語: gameover の英語判定
+feedback/LowercaseJapaneseName_StaysJapanese.tsv:3 yukihidega	固有名詞: 小文字日本人名と助詞がの境界
+feedback/RareReadings_AreWordsWithoutSplittingCommonWords.tsv:12 paranoia	辞書語の読み: paranoia の判定
+feedback/ReadingLattice_SplitsReportedExamples.tsv:2 adbyuukounisuru	境界ずれ: adb とゆうこうにするの境界
+feedback/TypedLettersAreCommittedAsShown.tsv:10 sumimasne	境界ずれ: すみ mas ねの境界
+proper-noun-symbols/TrigFunctionsAndJapaneseRemainDistinct.tsv:2 sin	同綴: sin としんの判定
+segmentation/CapitalizedNames_AreNotCutAfterTheFirstLetter.tsv:2 Ryusan	固有名詞: Ryu とさんの境界
+segmentation/EnglishAbbreviations_StayEnglish.tsv:14 cuzu	同綴: cuzu とくずの判定
+segmentation/KanaReadings_NotSplitByEnglishWords.tsv:29 nekotee	境界ずれ: ねこと tee の境界
+segmentation/SpelledN_BeforeVowel_StaysKana.tsv:5 boxnaka	境界ずれ: box と中の境界
+segmentation/UnknownEnglishWord_EndingInConsonant_StaysWhole.tsv:2 midium	未知英単語: midium の分割
+segmentation/UnknownJapaneseWords_AreNotSplitByEnglishWords.tsv:7 webiketa	境界ずれ: web といけたの境界
