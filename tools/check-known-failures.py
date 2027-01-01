@@ -33,8 +33,11 @@ def read_log(path: str) -> str:
     raw = pathlib.Path(path).read_bytes()
     # Windows のリダイレクトで UTF-16 になる場合に備える。
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")) or b"\x00" in raw[:4096]:
-        return raw.decode("utf-16", errors="replace")
-    return raw.decode("utf-8-sig", errors="replace")
+        log = raw.decode("utf-16", errors="replace")
+    else:
+        log = raw.decode("utf-8-sig", errors="replace")
+    # Windows の CRLF のままでは要約の正規表現 (行末 $) が一致しない。
+    return log.replace("\r\n", "\n")
 
 
 def main() -> int:
