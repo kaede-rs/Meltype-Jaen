@@ -49,12 +49,17 @@ jobs:
           dotnet publish src/Meltype.Windows/Meltype.Windows.csproj -c Release -o $out -p:DebugType=none -p:IncludeSourceRevisionInInformationalVersion=false
           Copy-Item LICENSE (Join-Path $out 'LICENSE.txt')
           Copy-Item THIRD-PARTY-NOTICES.md (Join-Path $out 'THIRD-PARTY-NOTICES.txt')
-          $version = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $out 'Meltype.exe')).ProductVersion
+          $version = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $out 'MeltypeJaen.exe')).ProductVersion
           if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw '製品バージョンが不正です。' }
-          foreach ($name in 'Meltype.exe', 'Meltype.dll', 'Meltype.Core.dll') {
-            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $out $name))
-            if ($info.ProductName -cne 'Meltype' -or $info.ProductVersion -cne $version) {
-              throw "製品名または製品バージョンが一致しません: $name"
+          # 製品名は csproj の Product (Meltype.Windows は MeltypeJaen、Meltype.Core は Meltype)
+          foreach ($file in @(
+            @{ Name = 'MeltypeJaen.exe'; Product = 'MeltypeJaen' },
+            @{ Name = 'MeltypeJaen.dll'; Product = 'MeltypeJaen' },
+            @{ Name = 'Meltype.Core.dll'; Product = 'Meltype' }
+          )) {
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $out $file.Name))
+            if ($info.ProductName -cne $file.Product -or $info.ProductVersion -cne $version) {
+              throw "製品名または製品バージョンが一致しません: $($file.Name)"
             }
           }
           "version=$version" >> $env:GITHUB_OUTPUT

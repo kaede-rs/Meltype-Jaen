@@ -7,10 +7,10 @@
   </parameters>
   <!-- upload-artifact が作る ZIP。外側にアプリの ZIP を重ねない。 -->
   <zip-file>
-    <pe-file path="MeltypeJaen.exe" product-name="Meltype" product-version="${version}">
+    <pe-file path="MeltypeJaen.exe" product-name="MeltypeJaen" product-version="${version}">
       <authenticode-sign />
     </pe-file>
-    <pe-file path="MeltypeJaen.dll" product-name="Meltype" product-version="${version}">
+    <pe-file path="MeltypeJaen.dll" product-name="MeltypeJaen" product-version="${version}">
       <authenticode-sign />
     </pe-file>
     <pe-file path="Meltype.Core.dll" product-name="Meltype" product-version="${version}">
