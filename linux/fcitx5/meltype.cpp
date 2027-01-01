@@ -420,6 +420,8 @@ public:
     std::unique_ptr<fcitx::EventSourceTime> modeTimer;
     // 入力欄に入ったときの入力モードを出すまでのタイマー
     std::unique_ptr<fcitx::EventSourceTime> enterTimer;
+    // 出している入力モードの表示 (空なら出していない)。apply のパネル初期化で消えないように覚える
+    std::string modeIndicator;
     // 変換中の文字 (preedit) を出しているか
     bool preeditVisible = false;
     // 入力欄に入ったときの出来事を送っているか (入力モードの表示を遅らせる)
@@ -583,6 +585,8 @@ public:
         state->held.clear();
         state->shiftHeld = false;
         state->enterTimer.reset();
+        state->modeTimer.reset();
+        state->modeIndicator.clear();
         leave(ic, event.type() == fcitx::EventType::InputContextFocusOut);
     }
 
@@ -694,9 +698,12 @@ private:
 
     // 入力モード (A / あ) をカーソル位置に、本体が決めた時間だけ出す (Mozc と同じ入力パネルの枠)
     void showMode(fcitx::InputContext *ic, const std::string &mode, int milliseconds) {
+        auto *state = ic->propertyFor(&factory_);
+        state->modeIndicator = mode;
         ic->inputPanel().setAuxUp(fcitx::Text(mode));
         ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
-        ic->propertyFor(&factory_)->modeTimer = after(milliseconds, [ic]() {
+        state->modeTimer = after(milliseconds, [this, ic]() {
+            ic->propertyFor(&factory_)->modeIndicator.clear();
             ic->inputPanel().setAuxUp(fcitx::Text());
             ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
         });
@@ -706,7 +713,9 @@ private:
         return instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + static_cast<uint64_t>(milliseconds) * 1000, 0,
             [action](fcitx::EventSourceTime *, uint64_t) {
                 action();
-                return true;
+                // 一回だけ。期限切れのまま有効にすると、fcitx5 のビルドによっては
+                // 繰り返し発火したり、逆に二度と発火しなかったりする
+                return false;
             });
     }
 
@@ -726,6 +735,12 @@ private:
         auto *view = result.get("view");
         if (view && view->kind == Json::Kind::Object) show(ic, *view);
         else hidePreedit(ic);
+        // show / hidePreedit のパネル初期化で入力モードの表示まで消えるので、
+        // 表示時間の間は戻す (Reset や変換完了が表示の後に届く環境がある)
+        if (const auto &mode = ic->propertyFor(&factory_)->modeIndicator; !mode.empty()) {
+            ic->inputPanel().setAuxUp(fcitx::Text(mode));
+            ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
+        }
     }
 
     void show(fcitx::InputContext *ic, const Json &view) {
