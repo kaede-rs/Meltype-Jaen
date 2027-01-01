@@ -176,7 +176,7 @@ int main() {
     char data[] = "/tmp/meltype-test-XXXXXX";
     FCITX_ASSERT(mkdtemp(data));
     std::ofstream(std::string(data) + "/config.json") << R"({"LiveConversion":false,"ModeIndicator":"OnSwitchAndFocus","SettingsVersion":10})";
-    FCITX_ASSERT(setenv("MELTYPE_DATA_DIR", data, 1) == 0);
+    FCITX_ASSERT(setenv("MELTYPEJAEN_DATA_DIR", data, 1) == 0);
     char arg0[] = "testmeltype";
     char arg1[] = "--disable=all";
     char arg2[] = "--enable=testfrontend,testui,testim,keyboard,meltype";

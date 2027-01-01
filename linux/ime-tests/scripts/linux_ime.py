@@ -125,7 +125,7 @@ def record_product_settings():
     # The initial config has no SettingsVersion. Settings.Load migrates and saves
     # it on the first product input context, dropping unrecognized property names.
     # This is evidence of product deserialization, not a live settings API.
-    settings = json.loads((Path(os.environ["MELTYPE_DATA_DIR"]) / "config.json").read_text())
+    settings = json.loads((Path(os.environ["MELTYPEJAEN_DATA_DIR"]) / "config.json").read_text())
     path = Path(os.environ["MELTYPE_IME_ARTIFACTS"]) / "session.json"
     manifest = json.loads(path.read_text())
     manifest["settings"]["productSaved"] = settings
@@ -233,7 +233,7 @@ def control(operation):
 def isolate_environment(root):
     for variable, leaf in (("HOME", "home"), ("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache"),
                            ("XDG_CONFIG_HOME", "config"), ("XDG_RUNTIME_DIR", "runtime"),
-                           ("MELTYPE_DATA_DIR", "settings"), ("TMPDIR", "tmp")):
+                           ("MELTYPEJAEN_DATA_DIR", "settings"), ("TMPDIR", "tmp")):
         directory = root / leaf
         directory.mkdir(mode=0o700)
         os.environ[variable] = str(directory)

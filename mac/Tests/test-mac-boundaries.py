@@ -44,7 +44,7 @@ def main():
         data.mkdir()
         (data / "config.json").write_text(json.dumps({"SpaceAroundEnglish": True, "SigilWordsDirect": False}), encoding="utf-8")
         env = os.environ.copy()
-        env["MELTYPE_DATA_DIR"] = str(data)
+        env["MELTYPEJAEN_DATA_DIR"] = str(data)
         subprocess.run([str(executable)], env=env, check=True)
 
 

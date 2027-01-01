@@ -43,8 +43,8 @@ func runIsolatedChecks(inputPath: String?) -> Int32 {
             }
         }
         // Core は最初に参照したデータの保存先を保持するので、読み込む前に設定する。
-        guard setenv("MELTYPE_DATA_DIR", data.path, 1) == 0 else {
-            perror("MELTYPE_DATA_DIR")
+        guard setenv("MELTYPEJAEN_DATA_DIR", data.path, 1) == 0 else {
+            perror("MELTYPEJAEN_DATA_DIR")
             return 1
         }
         NativeCore.shared.initialize()

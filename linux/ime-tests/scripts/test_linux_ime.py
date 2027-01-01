@@ -26,7 +26,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
             address, settings = runner.isolate_environment(root)
             self.assertNotIn("IBUS_USE_PORTAL", os.environ)
             self.assertEqual("unix:path=" + str(root / "ibus.socket"), address)
-            for variable in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "MELTYPE_DATA_DIR", "TMPDIR"):
+            for variable in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "MELTYPEJAEN_DATA_DIR", "TMPDIR"):
                 self.assertTrue(Path(os.environ[variable]).is_relative_to(root), variable)
             self.assertFalse(settings["LearningEnabled"])
             self.assertFalse(json.loads((root / "settings/config.json").read_text())["LiveConversion"])
@@ -122,7 +122,7 @@ class LinuxImeRunnerTests(unittest.TestCase):
 
     def test_product_settings_must_be_deserialized_with_every_requested_key(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {
-                "MELTYPE_DATA_DIR": temporary, "MELTYPE_IME_ARTIFACTS": temporary}):
+                "MELTYPEJAEN_DATA_DIR": temporary, "MELTYPE_IME_ARTIFACTS": temporary}):
             root = Path(temporary)
             manifest = root / "session.json"
             manifest.write_text(json.dumps({"settings": {"requested": runner.SETTINGS, "productSaved": None}}))

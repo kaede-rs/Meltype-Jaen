@@ -111,7 +111,7 @@ stdenv.mkDerivation {
     $out/lib/meltype/zenzai/llama-server --version
 
     status=0
-    FONTCONFIG_FILE=${testFonts} MELTYPE_DATA_DIR=$TMPDIR/settings-data timeout 15 xvfb-run -a $out/lib/meltype/meltype-settings || status=$?
+    FONTCONFIG_FILE=${testFonts} MELTYPEJAEN_DATA_DIR=$TMPDIR/settings-data timeout 15 xvfb-run -a $out/lib/meltype/meltype-settings || status=$?
     if [ "$status" -ne 124 ]; then
       echo "meltype-settings が終了しました (終了コード $status)" >&2
       exit 1

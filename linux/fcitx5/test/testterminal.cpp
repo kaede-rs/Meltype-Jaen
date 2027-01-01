@@ -33,7 +33,7 @@ public:
         directory_ = created;
         std::ofstream config(directory_ + "/config.json");
         config << R"({"LiveConversion":false,"LearningEnabled":false})";
-        return config.good() && setenv("MELTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
+        return config.good() && setenv("MELTYPEJAEN_DATA_DIR", directory_.c_str(), 1) == 0;
     }
 
     ~SettingsFixture() {

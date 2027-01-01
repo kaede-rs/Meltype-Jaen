@@ -31,7 +31,7 @@ class IntegrationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.data = tempfile.TemporaryDirectory(prefix="meltype-ibus-integration-")
         cls.addClassCleanup(cls.data.cleanup)
-        os.environ["MELTYPE_DATA_DIR"] = cls.data.name
+        os.environ["MELTYPEJAEN_DATA_DIR"] = cls.data.name
         (Path(cls.data.name) / "config.json").write_text(json.dumps({
             "SpaceAroundEnglish": True, "LiveConversion": False, "SigilWordsDirect": False,
             "ModeIndicator": "OnSwitchAndFocus", "AltKeysSwitchKeyboard": True, "SettingsVersion": 10}),

@@ -84,7 +84,7 @@ class PrivateDaemonTests(unittest.TestCase):
 
         for variable, leaf in (("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache"),
                                ("XDG_CONFIG_HOME", "config"), ("XDG_RUNTIME_DIR", "runtime"),
-                               ("MELTYPE_DATA_DIR", "settings")):
+                               ("MELTYPEJAEN_DATA_DIR", "settings")):
             directory = cls.root / leaf
             directory.mkdir(mode=0o700)
             cls.set_environment(variable, str(directory))

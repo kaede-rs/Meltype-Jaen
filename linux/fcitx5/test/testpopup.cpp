@@ -31,7 +31,7 @@ public:
         config << R"({"SettingsVersion":5,"DetectionLevel":")"
                << (manual ? "Manual" : "Balanced")
                << R"(","LiveConversion":false,"LearningEnabled":false,"PredictiveCandidates":false,"TabConversion":true,"SpaceAroundEnglish":false)" << guideSetting << '}';
-        return config.good() && setenv("MELTYPE_DATA_DIR", directory_.c_str(), 1) == 0;
+        return config.good() && setenv("MELTYPEJAEN_DATA_DIR", directory_.c_str(), 1) == 0;
     }
 
     ~SettingsFixture() {

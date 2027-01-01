@@ -26,7 +26,7 @@ unsigned char* meltype_clipboard(unsigned char* data_directory, unsigned char* r
 namespace {
 std::mutex init_mutex;
 std::string data_dir;
-// MELTYPE_DATA_DIR/AppPaths are process-global. A failed Core init cannot safely be retried
+// MELTYPEJAEN_DATA_DIR/AppPaths are process-global. A failed Core init cannot safely be retried
 // with a different directory after the native runtime may have read the old one.
 bool init_attempted = false;
 // The Core calls these from its converter thread, which the JVM does not know.
@@ -118,7 +118,7 @@ Java_app_meltype_keyboard_core_NativeApi_init(
     callback_instance = env->NewGlobalRef(callbacks);
     if (!callback_instance) return JNI_FALSE;
     init_attempted = true;
-    if (setenv("MELTYPE_DATA_DIR", requested.c_str(), 1) != 0 || setenv("MELTYPE_DIC", dic_path.c_str(), 1) != 0) {
+    if (setenv("MELTYPEJAEN_DATA_DIR", requested.c_str(), 1) != 0 || setenv("MELTYPE_DIC", dic_path.c_str(), 1) != 0) {
         env->DeleteGlobalRef(callback_instance);
         callback_instance = nullptr;
         return JNI_FALSE;
@@ -158,7 +158,7 @@ Java_app_meltype_keyboard_core_NativeApi_handle(
 }
 
 // The settings screen may run before the keyboard has started the Core in this process. The Core fixes
-// its data directory (MELTYPE_DATA_DIR) for the process on first use, so set the same directory the
+// its data directory (MELTYPEJAEN_DATA_DIR) for the process on first use, so set the same directory the
 // keyboard will pass to init before calling in, and refuse a different one. Returns the directory as
 // NUL-terminated UTF-8, or empty on failure.
 static std::vector<unsigned char> settings_data_directory(JNIEnv* env, jbyteArray directory) {
@@ -169,9 +169,9 @@ static std::vector<unsigned char> settings_data_directory(JNIEnv* env, jbyteArra
     if (requested.empty() || requested.find('\0') != std::string::npos) return {};
     std::lock_guard<std::mutex> guard(init_mutex);
     if (!data_dir.empty() && data_dir != requested) return {};
-    const char* current = getenv("MELTYPE_DATA_DIR");
+    const char* current = getenv("MELTYPEJAEN_DATA_DIR");
     if (current && requested != current) return {};
-    if (!current && setenv("MELTYPE_DATA_DIR", requested.c_str(), 1) != 0) return {};
+    if (!current && setenv("MELTYPEJAEN_DATA_DIR", requested.c_str(), 1) != 0) return {};
     return path;
 }
 

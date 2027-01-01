@@ -57,7 +57,7 @@ def main():
         paged = ''.join(f'ぺえじてすと\t候補{i:02}\n' for i in range(1, 21))
         (data / 'userdict.txt').write_text(';tes\tテスト\t短縮よみ\nこうほ\t候補\n' + paged, encoding='utf-8')
         env = os.environ.copy()
-        env['MELTYPE_DATA_DIR'] = str(data)
+        env['MELTYPEJAEN_DATA_DIR'] = str(data)
         subprocess.run([str(executable)], env=env, check=True)
 
 

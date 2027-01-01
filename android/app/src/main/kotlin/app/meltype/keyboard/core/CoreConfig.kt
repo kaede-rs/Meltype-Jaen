@@ -12,7 +12,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * The Core's data directory on Android (MELTYPE_DATA_DIR): config.json, the learning data and the
+ * The Core's data directory on Android (MELTYPEJAEN_DATA_DIR): config.json, the learning data and the
  * user dictionaries. The native Core fixes it for the process on first use (meltype_jni.cpp).
  */
 internal fun coreDataDirectory(context: Context): File = File(context.noBackupFilesDir, "meltype")
