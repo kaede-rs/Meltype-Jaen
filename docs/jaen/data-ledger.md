@@ -201,3 +201,17 @@ voice-synthesis.txt / contributors.txt）に当たらない 54 件だけを使�
   日本語の読み誤りは目視範囲で 0 件。対策（不一致文の除外）前は
   500 文中 15〜20 文に読み誤りがあった（文単位約 3〜4%、トークン単位約 0.2%）。
   両解析器が同じ誤りをする場合は検出できないため下限推定。
+
+## frozen2（2027-01-01 作成・固定）
+
+- 実コーパスの frozen2 予約分割（記事・出典単位ハッシュ 15%）から生成。
+  8,000 件（Wikipedia 4,800 + Tatoeba 3,200）、英字を含む文 7.55%、
+  平均 keys 53.6 字。実文のみで未知フレーズ枠は入れていない。
+- SHA-256: `5c6b1453177b23badd0ea986913b2de2cc1a8dae98e9c8f8507f3679bdab6d01`
+- 学習データ（corpus 系・extra・insert・short-train・pattern・train）と
+  dev2 のどちらとも、打鍵列（正規化形）・出典の重なりは 0。
+- 生成は `tools/jaen/frozen2.py`（seed 20261230、shuffle seed 20270101）、
+  記録は `tools/jaen/frozen2-report.json`。本体 `data/frozen2.jsonl` は
+  repo に入れない（gitignore）。
+- 測定結果とボーナス 500 見送り決定は `docs/jaen/ledger.md` の
+  2027-01-01 項に記録。

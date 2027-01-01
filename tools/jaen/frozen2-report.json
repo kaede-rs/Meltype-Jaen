@@ -1,0 +1,44 @@
+{
+  "avg_keys": 53.6,
+  "by_source": {
+    "tatoeba": 3200,
+    "wiki": 4800
+  },
+  "latin_sentence_ratio": 0.0755,
+  "overlap_dev2_keys": 0,
+  "overlap_dev2_sources": 0,
+  "overlap_train_keys": 0,
+  "overlap_train_sources": 0,
+  "rows": 8000,
+  "seed": 20261230,
+  "sha256": "5c6b1453177b23badd0ea986913b2de2cc1a8dae98e9c8f8507f3679bdab6d01",
+  "shuffle_seed": 20270101,
+  "stats": {
+    "tatoeba:convert-failed": 129,
+    "tatoeba:duplicate-or-overlap": 5,
+    "tatoeba:eval-contamination": 96,
+    "tatoeba:excluded-phrase": 244,
+    "tatoeba:excluded-reading": 9,
+    "tatoeba:reading-disagreement": 217,
+    "tatoeba:reserve": 34160,
+    "wiki:convert-failed": 2527,
+    "wiki:duplicate-or-overlap": 89,
+    "wiki:eval-contamination": 38,
+    "wiki:excluded-phrase": 2048,
+    "wiki:excluded-reading": 67,
+    "wiki:fragment": 6100,
+    "wiki:reading-disagreement": 2176,
+    "wiki:reserve": 131040
+  },
+  "train_files_checked": [
+    "corpus",
+    "corpus220k",
+    "corpus330k",
+    "extra-l",
+    "extra2",
+    "insert",
+    "short-train",
+    "pattern",
+    "train"
+  ]
+}
