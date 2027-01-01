@@ -9,4 +9,4 @@ Exec=@DIR@/meltype-settings
 Icon=@DIR@/icon.png
 Categories=Settings;
 # Avalonia が X11 の WM_CLASS に入れる名前 (実行ファイルの元のアセンブリ名)
-StartupWMClass=MeltypeSettings
+StartupWMClass=MeltypeJaenSettings

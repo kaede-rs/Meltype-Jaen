@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Meltype Contributors
 """実文へ英字トークンを挿入した拡張データを生成する。
 
 dev2 誤りの主因は固有名詞・略語・単位・短い英字トークンが

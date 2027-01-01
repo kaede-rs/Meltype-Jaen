@@ -34,7 +34,7 @@ case "$(uname -m)" in
 esac
 dotnet publish "$root/src/Meltype.Settings/Meltype.Settings.csproj" -c Release -r "$rid" \
     -p:StripSymbols=true -o "$here/build/settings"
-cp "$here/build/settings/MeltypeSettings" "$out/meltype-settings"
+cp "$here/build/settings/MeltypeJaenSettings" "$out/meltype-settings"
 cp "$here/build/settings/libSkiaSharp.so" "$here/build/settings/libHarfBuzzSharp.so" "$out/"
 
 echo "== IBus のエンジン"

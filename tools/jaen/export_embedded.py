@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Meltype Contributors
 """チェックポイントを C# 推論用の埋め込み形式へ書き出す。
 
 出力:

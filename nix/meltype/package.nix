@@ -37,7 +37,7 @@ let
   # linux/build.sh の出力のうち、fcitx5/ 以外
   assembled = linkFarm "Meltype-linux" {
     "libMeltypeNative.so" = "${meltype-core}/lib/meltype-core/libMeltypeNative.so";
-    "meltype-settings" = "${meltype-settings}/lib/meltype-settings/MeltypeSettings";
+    "meltype-settings" = "${meltype-settings}/lib/meltype-settings/MeltypeJaenSettings";
     "libSkiaSharp.so" = "${meltype-settings}/lib/meltype-settings/libSkiaSharp.so";
     "libHarfBuzzSharp.so" = "${meltype-settings}/lib/meltype-settings/libHarfBuzzSharp.so";
     "meltype.dic" = "${meltype-dic}/meltype.dic";

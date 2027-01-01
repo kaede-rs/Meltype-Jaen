@@ -10,7 +10,7 @@
     <pe-file path="MeltypeJaen.exe" product-name="Meltype" product-version="${version}">
       <authenticode-sign />
     </pe-file>
-    <pe-file path="Meltype.dll" product-name="Meltype" product-version="${version}">
+    <pe-file path="MeltypeJaen.dll" product-name="Meltype" product-version="${version}">
       <authenticode-sign />
     </pe-file>
     <pe-file path="Meltype.Core.dll" product-name="Meltype" product-version="${version}">

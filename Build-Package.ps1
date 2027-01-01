@@ -151,7 +151,7 @@ Copy-Item -Path (Join-Path $zenzaiBin '*') -Destination (Join-Path $app 'zenzai'
 Write-Host 'Zenzai (llama-server とモデル) を同梱しました。'
 
 # runtimeconfig.json に基づき、対応する .NET ランタイムの最新パッチ版を同梱する。
-$config = Get-Content -Raw (Join-Path $app 'Meltype.runtimeconfig.json') | ConvertFrom-Json
+$config = Get-Content -Raw (Join-Path $app 'MeltypeJaen.runtimeconfig.json') | ConvertFrom-Json
 $frameworks = @($config.runtimeOptions.frameworks) + @($config.runtimeOptions.framework) | Where-Object { $_ }
 $runtime = Join-Path $app 'dotnet'
 $version = $null
@@ -259,7 +259,7 @@ if ($Step -eq 'Build') {
 
 # アプリ本体・設定アプリ・Mozc・IME DLL・インストーラーエンジンに署名する。
 if ($Step -in 'All', 'Sign') {
-    Invoke-Sign (@(@('MeltypeJaen.exe', 'Meltype.dll', 'Meltype.Core.dll', 'MeltypeJaenSettings.exe') | ForEach-Object { Join-Path $app $_ }) +
+    Invoke-Sign (@(@('MeltypeJaen.exe', 'MeltypeJaen.dll', 'Meltype.Core.dll', 'MeltypeJaenSettings.exe') | ForEach-Object { Join-Path $app $_ }) +
         @(Get-MeltypeImeDlls) + @($engine) | Where-Object { Test-Path -LiteralPath $_ })
 }
 if ($Step -eq 'Sign') {

@@ -6,7 +6,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ja</string>
 	<key>CFBundleExecutable</key>
-	<string>MeltypeSettings</string>
+	<string>MeltypeJaenSettings</string>
 	<!-- 入力メニューの「Meltype の設定…」(InputController.openSettings) が、この ID で探して開く -->
 	<key>CFBundleIdentifier</key>
 	<string>io.github.yksr-melt.Meltype.Settings</string>

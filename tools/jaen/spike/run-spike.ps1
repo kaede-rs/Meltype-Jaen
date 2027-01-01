@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Meltype Contributors
 # jaen GPU スパイク実行 (設計 phase1-design.md §12.1)。管理者権限不要。
 # publish して配布増分 (native DLL の実サイズ) を測り、ベンチを実行して
 # jaen-spike-result.json にまとめる。結果ファイルと GPU 型番・ドライバ・

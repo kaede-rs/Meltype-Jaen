@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# 設定アプリ (src/Meltype.Settings を NativeAOT でビルドした MeltypeSettings と、描画に使う libSkiaSharp.so・libHarfBuzzSharp.so)。
+# 設定アプリ (src/Meltype.Settings を NativeAOT でビルドした MeltypeJaenSettings と、描画に使う libSkiaSharp.so・libHarfBuzzSharp.so)。
 # deps.json は NuGet のパッケージの lock。Core・Settings・Setup.Core の PackageReference を変えたら作り直す:
 #   nix build .#meltype-settings.fetch-deps && ./result nix/meltype-settings/deps.json
 {
@@ -78,7 +78,7 @@ buildDotnetModule {
 
   # publish の出力のうち、要るのは実行ファイルと隣に置くライブラリだけ (ほかはデバッグ情報)
   postInstall = ''
-    find $out/lib/meltype-settings -type f ! -name MeltypeSettings ! -name libSkiaSharp.so ! -name libHarfBuzzSharp.so -delete
+    find $out/lib/meltype-settings -type f ! -name MeltypeJaenSettings ! -name libSkiaSharp.so ! -name libHarfBuzzSharp.so -delete
   '';
 
   meta = {

@@ -143,7 +143,7 @@ dotnet publish ../src/Meltype.Settings/Meltype.Settings.csproj -c Release -r "$R
     -p:StripSymbols=true -p:Version="$VERSION" -o "$BUILD/settings"
 mkdir -p "$SETTINGS_APP/Contents/MacOS" "$SETTINGS_APP/Contents/Resources"
 # 実行ファイルと、描画に使うライブラリ (libSkiaSharp・libHarfBuzzSharp・libAvaloniaNative。実行ファイルの隣から読む)
-cp "$BUILD/settings/MeltypeSettings" "$BUILD/settings/"*.dylib "$SETTINGS_APP/Contents/MacOS/"
+cp "$BUILD/settings/MeltypeJaenSettings" "$BUILD/settings/"*.dylib "$SETTINGS_APP/Contents/MacOS/"
 cp Resources/Settings/Info.plist "$SETTINGS_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$SETTINGS_APP/Contents/Info.plist"
 cp -R Resources/Settings/ja.lproj "$SETTINGS_APP/Contents/Resources/"
