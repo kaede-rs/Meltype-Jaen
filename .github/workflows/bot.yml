@@ -187,8 +187,8 @@ jobs:
           if ($env:ACTION -eq 'repro') {
             $zenzai = "$env:RUNNER_TEMP/Meltype-linux/zenzai"
             if (Test-Path "$zenzai/llama-server") {
-              "MELTYPE_ZENZAI_SERVER=$zenzai/llama-server" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-              "MELTYPE_ZENZAI_MODEL=$((Get-Item "$zenzai/*.gguf").FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+              "MELTYPEJAEN_ZENZAI_SERVER=$zenzai/llama-server" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+              "MELTYPEJAEN_ZENZAI_MODEL=$((Get-Item "$zenzai/*.gguf").FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
             }
           }
       - name: Run
@@ -234,7 +234,7 @@ jobs:
             $devTools = if (Test-Path "$root/src/Meltype.Core.DevTools") { "$root/src/Meltype.Core.DevTools" } else { "$root/src/Meltype.Core.Tests" }
             # native/engines.py のある版の DevTools は環境変数を読まないので、同じ変換エンジンを --engines の JSON で渡す
             $engines = if ((Test-Path "$root/native/engines.py") -and $env:MELTYPE_MOZC) {
-              $zenzai = if ($env:MELTYPE_ZENZAI_SERVER) { @{ server = $env:MELTYPE_ZENZAI_SERVER; model = $env:MELTYPE_ZENZAI_MODEL } }
+              $zenzai = if ($env:MELTYPEJAEN_ZENZAI_SERVER) { @{ server = $env:MELTYPEJAEN_ZENZAI_SERVER; model = $env:MELTYPEJAEN_ZENZAI_MODEL } }
               @{ mozc = $env:MELTYPE_MOZC; zenzai = $zenzai } | ConvertTo-Json | Out-File "$env:RUNNER_TEMP/engines-$($v.name).json" -Encoding utf8NoBOM
               '--engines'; "$env:RUNNER_TEMP/engines-$($v.name).json"
             }

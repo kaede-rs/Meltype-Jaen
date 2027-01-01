@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 #
-# meltype-devtools に MELTYPE_DIC・MELTYPE_ZENZAI_SERVER・MELTYPE_ZENZAI_MODEL の既定値を渡すラッパー。
+# meltype-devtools に MELTYPE_DIC・MELTYPEJAEN_ZENZAI_SERVER・MELTYPEJAEN_ZENZAI_MODEL の既定値を渡すラッパー。
 {
   lib,
   runCommand,
@@ -20,6 +20,6 @@ runCommand "meltype-devtools-${meltype-devtools-unwrapped.version}"
     mkdir -p "$out/bin"
     makeWrapper "${meltype-devtools-unwrapped}/bin/meltype-devtools" "$out/bin/meltype-devtools" \
       --set-default MELTYPE_DIC "${meltype-dic}/meltype.dic" \
-      --set-default MELTYPE_ZENZAI_SERVER "${lib.getExe' llama-server "llama-server"}" \
-      --set-default MELTYPE_ZENZAI_MODEL "${zenz-model}"
+      --set-default MELTYPEJAEN_ZENZAI_SERVER "${lib.getExe' llama-server "llama-server"}" \
+      --set-default MELTYPEJAEN_ZENZAI_MODEL "${zenz-model}"
   ''
