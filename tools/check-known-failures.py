@@ -47,7 +47,7 @@ def main() -> int:
         if line and not line.startswith("#"):
             known.add(normalize(line.split("\t", 1)[0]))
 
-    log = read_log(sys.argv[1])
+    log = re.sub(r"\x1b\[[0-9;]*m", "", read_log(sys.argv[1]))
     failed = [normalize(m.group(1)) for m in map(FAILED_LINE.match, log.splitlines()) if m]
     summary_total = sum(int(n) for n in SUMMARY_FAILED.findall(log))
     if "Test run summary:" not in log or summary_total != len(failed):
