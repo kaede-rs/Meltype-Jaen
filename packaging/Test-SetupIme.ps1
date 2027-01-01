@@ -81,7 +81,7 @@ function Uninstall-MeltypeIme([switch]$Explain) {
         Set-Content -LiteralPath (Join-Path $source 'Register-Tip.ps1') -Value '# fixture'
         $MeltypeProgramFiles = Join-Path $testRoot 'Program Files'
         if (Uninstall-MeltypeIme) { throw 'Missing Program Files script should leave machine registration in place' }
-        $installedTip = Join-Path $MeltypeProgramFiles 'Meltype\tip'
+        $installedTip = Join-Path $MeltypeProgramFiles 'MeltypeJaen\tip'
         New-Item -ItemType Directory -Path $installedTip -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $installedTip 'Register-Tip.ps1') -Value '# fixture'
         if (-not (Uninstall-MeltypeIme)) { throw 'The installed script should allow machine unregistration' }

@@ -141,7 +141,7 @@ try {
             }
             finally { $machine.Dispose() }
         }
-        $folder = Join-Path $programFiles 'Meltype'
+        $folder = Join-Path $programFiles 'MeltypeJaen'
         Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $folder) {
             # アプリが読み込んだままの DLL は消せないので、次に Windows を起動したときに消す。

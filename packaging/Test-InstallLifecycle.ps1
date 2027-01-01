@@ -1,9 +1,9 @@
 ﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Meltype Contributors
 
-# インストーラー (src/Meltype.Setup) を、ダミーの Meltype.exe で作り、インストール → 自動更新 (Inno Setup のインストーラーで入れた 1.8.0 までの版から)
+# インストーラー (src/Meltype.Setup) を、ダミーの MeltypeJaen.exe で作り、インストール → 自動更新 (Inno Setup のインストーラーで入れた 1.8.0 までの版から)
 # → 1.6.0 以前の自動更新 (互換の zip の install.ps1) → 途中で失敗するアンインストール → アンインストールの順に通す。場面ごとに前の場面の状態を引き継ぐ。Meltype IME (管理者権限が要る) は入れない。
-# 実際の %LOCALAPPDATA%\Programs\Meltype を入れ替えるので、CI の使い捨ての環境でしか動かさない。
+# 実際の %LOCALAPPDATA%\Programs\MeltypeJaen を入れ替えるので、CI の使い捨ての環境でしか動かさない。
 
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'このテストはインストール先を入れ替えるので、GitHub Actions の中でしか動かしません。' }
@@ -12,13 +12,13 @@ $repo = Split-Path -Parent $PSScriptRoot
 $powershell = Join-Path ([Environment]::GetFolderPath('Windows')) 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('meltype-install-test-' + [guid]::NewGuid())
 $engine = Join-Path $testRoot 'engine\MeltypeJaenSetup.exe'
-$target = Join-Path $env:LOCALAPPDATA 'Programs\Meltype'
+$target = Join-Path $env:LOCALAPPDATA 'Programs\MeltypeJaen'
 $exe = Join-Path $target 'MeltypeJaen.exe'
-$config = Join-Path $env:LOCALAPPDATA 'Meltype\config.json'
+$config = Join-Path $env:LOCALAPPDATA 'MeltypeJaen\config.json'
 $log = Join-Path $testRoot 'install.log'
-$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype'
-$innoKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Meltype_is1'
-$shortcuts = 'Startup', 'Programs' | ForEach-Object { Join-Path ([Environment]::GetFolderPath($_)) 'Meltype.lnk' }
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MeltypeJaen'
+$innoKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MeltypeJaen_is1'
+$shortcuts = 'Startup', 'Programs' | ForEach-Object { Join-Path ([Environment]::GetFolderPath($_)) 'MeltypeJaen.lnk' }
 
 # 引数があれば (--exit) すぐ終わり、無ければ本物の Meltype のように動き続ける。
 $dummy = @'
@@ -43,7 +43,7 @@ function Assert-True([bool]$Condition, [string]$Message) {
 function New-Setup([string]$Version) {
     $stage = Join-Path $testRoot "stage-$Version"
     New-Item -ItemType Directory -Path (Join-Path $stage 'app') -Force | Out-Null
-    Add-Type -TypeDefinition $dummy.Replace('VERSION', $Version) -OutputAssembly (Join-Path $stage 'app\Meltype.exe') -OutputType WindowsApplication
+    Add-Type -TypeDefinition $dummy.Replace('VERSION', $Version) -OutputAssembly (Join-Path $stage 'app\MeltypeJaen.exe') -OutputType WindowsApplication
     foreach ($file in 'MeltypeJaenSettings.exe', 'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'av_libglesv2.dll') { Set-Content -LiteralPath (Join-Path $stage "app\$file") -Value 'dummy' }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination (Join-Path $stage 'LICENSE.txt')
     Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.md') -Destination (Join-Path $stage 'THIRD-PARTY-NOTICES.txt')
@@ -69,7 +69,7 @@ function Invoke-Setup([string]$Setup) { Invoke-Wait $Setup @('/VERYSILENT', '/SU
 
 function Wait-Meltype {
     for ($i = 0; $i -lt 300; $i++) {
-        $process = Get-Process Meltype -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Select-Object -First 1
+        $process = Get-Process MeltypeJaen -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Select-Object -First 1
         if ($process) { return $process }
         Start-Sleep -Milliseconds 100
     }
@@ -85,7 +85,7 @@ try {
 
     $code = Invoke-Setup (New-Setup '1.0.0')
     Assert-True ($code -eq 0) "新規インストールの終了コード: $code"
-    Assert-True ((Get-InstalledVersion) -eq '1.0.0') 'Meltype.exe が入っていない'
+    Assert-True ((Get-InstalledVersion) -eq '1.0.0') 'MeltypeJaen.exe が入っていない'
     $running = Wait-Meltype
     foreach ($shortcut in $shortcuts) { Assert-True (Test-Path -LiteralPath $shortcut) "ショートカットが無い: $shortcut" }
     Assert-True ((Get-ItemProperty -LiteralPath $key).DisplayVersion -eq '1.0.0') '「設定 → アプリ」の版が違う'
@@ -148,7 +148,7 @@ try {
     Assert-True (-not (Test-Path -LiteralPath $target)) 'インストール先が残った'
     Assert-True (-not (Test-Path -LiteralPath $key)) '「設定 → アプリ」の項目が残った'
     foreach ($shortcut in $shortcuts) { Assert-True (-not (Test-Path -LiteralPath $shortcut)) "ショートカットが残った: $shortcut" }
-    Assert-True (-not (Get-Process Meltype -ErrorAction SilentlyContinue)) 'Meltype が動いたまま'
+    Assert-True (-not (Get-Process MeltypeJaen -ErrorAction SilentlyContinue)) 'Meltype が動いたまま'
     Assert-True (Test-Path -LiteralPath $config) '画面の無いアンインストールで設定が消えた'
     # uninstall.exe は一時フォルダーに移った自分を、終わってから cmd に消させる (数秒待ってから消す)
     $temp = [IO.Path]::GetTempPath()
@@ -157,6 +157,6 @@ try {
     Write-Host 'PASS: アンインストール'
 }
 finally {
-    Get-Process Meltype -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process MeltypeJaen -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
